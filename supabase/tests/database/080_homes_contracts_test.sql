@@ -1,5 +1,5 @@
 begin;
-select plan(11);
+select plan(13);
 
 select tests.create_user('alice');
 select tests.create_user('carol');
@@ -70,6 +70,18 @@ select lives_ok(
      values ((select family_id from ctx), (select electricity from docs),
              tests.member_id((select family_id from ctx), 'alice'), 'Electricity', current_date, 'bimonthly') $$,
   'deadlines can repeat every two months'
+);
+
+select lives_ok(
+  $$ update public.contracts set payment_method = 'direct_debit' where provider = 'Energia Verde' $$,
+  'a contract records that it is paid by direct debit'
+);
+
+select lives_ok(
+  $$ insert into public.deadlines (family_id, document_id, created_by, title, due_on, recurrence, auto_pay)
+     values ((select family_id from ctx), (select electricity from docs),
+             tests.member_id((select family_id from ctx), 'alice'), 'Electricity debit', current_date, 'bimonthly', true) $$,
+  'a deadline can be paid automatically'
 );
 
 select tests.authenticate_as('carol');
