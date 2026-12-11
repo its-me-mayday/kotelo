@@ -119,6 +119,12 @@ A proposal, not an approved plan. Avoid invasive rewrites. Before touching code,
 7. Connect the AI assistant to the authorized module tools and verify that everything works without AI.
 8. Coherent mockups, integration, privacy and compatibility tests; split the work into GitHub issues with priorities, dependencies and acceptance criteria.
 
+### Status
+
+- Done: Home extracted into `modules/home`; `packages/module-sdk` with manifests and a registry; shared `facts` table with provenance, status, validity, append-only versions and visibility inherited from the source document; Home publishes contract facts; Work v1 (payslips and employment contracts read by AI after explicit confirmation, facts, work profile on the person page); Oiva answers from facts and reports how reliable they are.
+- Done in the Core: family page and tree, people and relations editing, person page, invitations by link and acceptance.
+- Open: sign-up for invited people and email delivery of invitations, reminders by email, module enabling from configuration, Procedures, versioned regulatory rules.
+
 ### Responsibilities at a glance
 
 | Element           | Responsibility                                                        |
