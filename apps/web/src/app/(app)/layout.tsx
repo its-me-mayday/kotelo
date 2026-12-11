@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import type { ReactNode } from 'react';
 import { loadDeadlines, loadDocuments, loadViewer } from '../../adapters/supabase/readers';
@@ -41,12 +42,12 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
   return (
     <div className="mx-auto min-h-dvh max-w-5xl px-5 pb-36 sm:px-8">
       <header className="animate-fade sticky top-0 z-20 flex items-center justify-between gap-4 bg-paper/80 py-5 backdrop-blur">
-        <div className="group flex items-center gap-2.5">
-          <Oiva className="size-8" />
+        <Link href="/" className="group flex items-center gap-2.5" title={t('nav.ask')}>
+          <Oiva className="size-8 transition group-hover:scale-105" />
           <span className="hidden text-[15px] font-semibold tracking-tight sm:block">
             {t('app.name')}
           </span>
-        </div>
+        </Link>
         <NavLinks items={pages} />
         <form action={signOut}>
           <button
@@ -61,6 +62,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
       </header>
       {children}
       <AssistantBar
+        paths={pages.map((page) => page.href)}
         commands={commands}
         labels={{
           name: t('assistant.name'),

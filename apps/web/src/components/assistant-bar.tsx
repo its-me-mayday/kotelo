@@ -1,6 +1,6 @@
 'use client';
 
-import { useRouter } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import { searchCommands, type Command, type CommandKind } from '../features/assistant/commands';
 import { ArrowIcon, CalendarIcon, FileIcon } from './icons';
@@ -26,11 +26,14 @@ const kindOrder: readonly CommandKind[] = ['page', 'document', 'deadline'];
 export function AssistantBar({
   commands,
   labels,
+  paths,
 }: {
   commands: readonly Command[];
   labels: AssistantLabels;
+  paths: readonly string[];
 }) {
   const router = useRouter();
+  const pathname = usePathname();
   const listId = useId();
   const inputRef = useRef<HTMLInputElement>(null);
   const [open, setOpen] = useState(false);
@@ -87,6 +90,10 @@ export function AssistantBar({
       go(results[selected]);
     }
   };
+
+  if (!paths.some((path) => pathname.startsWith(path))) {
+    return null;
+  }
 
   return (
     <>
