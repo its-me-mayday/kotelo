@@ -39,7 +39,7 @@ export const buildCommands = (source: CommandSource): Command[] => [
     kind: 'document' as const,
     label: document.title,
     keywords: document.category.replaceAll('.', ' '),
-    href: `/documents?q=${encodeURIComponent(document.title)}`,
+    href: `/documents/${document.id}`,
   })),
   ...source.deadlines.map((deadline) => ({
     id: `deadline:${deadline.id}`,

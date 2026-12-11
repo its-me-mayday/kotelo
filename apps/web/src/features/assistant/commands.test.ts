@@ -20,8 +20,8 @@ describe('buildCommands', () => {
     expect(commands.map((command) => [command.kind, command.href])).toEqual([
       ['page', '/today'],
       ['page', '/documents'],
-      ['document', '/documents?q=Bolletta%20luce%20novembre'],
-      ['document', '/documents?q=Bollo%20auto'],
+      ['document', '/documents/d1'],
+      ['document', '/documents/d2'],
       ['deadline', '/today#x1'],
     ]);
   });

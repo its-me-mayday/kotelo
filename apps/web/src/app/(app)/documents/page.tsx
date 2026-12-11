@@ -1,8 +1,10 @@
+import Link from 'next/link';
 import { loadDocuments } from '../../../adapters/supabase/readers';
 import { countByVisibility, visibilities } from '../../../features/documents/filter';
 import { categoryGroups } from '../../../features/today/labels';
 import { requestTranslator } from '../../../i18n/server';
 import { formatDate } from '../../../lib/format';
+import { PlusIcon } from '../../../components/icons';
 import { DocumentsView } from './documents-view';
 
 export default async function DocumentsPage({
@@ -19,12 +21,18 @@ export default async function DocumentsPage({
 
   return (
     <main className="space-y-8 pt-6">
-      <h1
-        className="animate-rise text-3xl font-semibold tracking-tight sm:text-4xl"
-        style={{ '--i': 1 }}
-      >
-        {t('documents.title')}
-      </h1>
+      <div className="animate-rise flex items-center justify-between gap-4" style={{ '--i': 1 }}>
+        <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">
+          {t('documents.title')}
+        </h1>
+        <Link
+          href="/documents/new"
+          className="inline-flex items-center gap-2 rounded-full bg-accent px-4 py-2.5 text-sm font-medium text-paper shadow-[0_10px_24px_-12px_rgb(47_107_95/0.9)] transition hover:-translate-y-px hover:brightness-110"
+        >
+          <PlusIcon className="size-4" />
+          {t('documents.new')}
+        </Link>
+      </div>
       <DocumentsView
         key={query}
         documents={documents.map((document) => ({

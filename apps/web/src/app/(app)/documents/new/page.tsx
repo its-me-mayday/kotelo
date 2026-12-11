@@ -1,0 +1,82 @@
+import { redirect } from 'next/navigation';
+import { loadMembers, loadViewer } from '../../../../adapters/supabase/readers';
+import { canContribute } from '../../../../features/documents/detail';
+import { visibilities } from '../../../../features/documents/filter';
+import { categoryGroups } from '../../../../features/today/labels';
+import { requestTranslator } from '../../../../i18n/server';
+import { UploadForm } from './upload-form';
+
+const problems = [
+  'required',
+  'tooLarge',
+  'unsupported',
+  'tooLong',
+  'invalid',
+  'notFamilyWide',
+  'beforeIssue',
+] as const;
+
+const failures = ['forbidden', 'database', 'storage', 'missing'] as const;
+
+export default async function NewDocumentPage() {
+  const [viewer, members, { t }] = await Promise.all([
+    loadViewer(),
+    loadMembers(),
+    requestTranslator(),
+  ]);
+  const membership = viewer?.membership ?? null;
+  if (membership === null || !canContribute(membership)) {
+    redirect('/documents');
+  }
+
+  return (
+    <main className="pt-6">
+      <div className="animate-rise mb-8" style={{ '--i': 1 }}>
+        <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">{t('upload.title')}</h1>
+        <p className="mt-1 text-muted">{t('upload.subtitle')}</p>
+      </div>
+      <UploadForm
+        viewerId={membership.memberId}
+        members={members}
+        labels={{
+          drop: t('upload.drop'),
+          choose: t('upload.choose'),
+          dropActive: t('upload.dropActive'),
+          types: t('upload.types'),
+          change: t('upload.change'),
+          title: t('upload.field.title'),
+          category: t('upload.field.category'),
+          subject: t('upload.field.subject'),
+          subjectNone: t('upload.subject.none'),
+          visibility: t('upload.field.visibility'),
+          sharedWith: t('upload.field.sharedWith'),
+          sharedWithNobody: t('upload.sharedWith.nobody'),
+          sensitive: t('upload.field.sensitive'),
+          sensitiveHint: t('upload.sensitive.hint'),
+          issuedOn: t('upload.field.issuedOn'),
+          expiresOn: t('upload.field.expiresOn'),
+          optional: t('upload.optional'),
+          submit: t('upload.submit'),
+          pending: t('upload.pending'),
+          cancel: t('upload.cancel'),
+          mascot: t('assistant.name'),
+          categories: Object.fromEntries(
+            categoryGroups.map((group) => [group, t(`category.${group}`)]),
+          ) as Record<(typeof categoryGroups)[number], string>,
+          visibilities: Object.fromEntries(
+            visibilities.map((key) => [
+              key,
+              { name: t(`upload.visibility.${key}`), hint: t(`upload.visibility.${key}.hint`) },
+            ]),
+          ) as Record<(typeof visibilities)[number], { name: string; hint: string }>,
+          problems: Object.fromEntries(
+            problems.map((problem) => [problem, t(`upload.error.${problem}`)]),
+          ) as Record<(typeof problems)[number], string>,
+          failures: Object.fromEntries(
+            failures.map((failure) => [failure, t(`failure.${failure}`)]),
+          ) as Record<(typeof failures)[number], string>,
+        }}
+      />
+    </main>
+  );
+}
