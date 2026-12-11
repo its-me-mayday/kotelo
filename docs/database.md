@@ -20,16 +20,17 @@ pnpm db:stop
 
 ## Model
 
-| Table             | Purpose                                                                 |
-| ----------------- | ----------------------------------------------------------------------- |
-| `families`        | A family organization                                                   |
-| `family_members`  | Accounts with a role, or managed profiles without an account (children) |
-| `guardianships`   | Guardian and ward, effective while the ward is under 18                 |
-| `documents`       | Document metadata, with visibility and an optional subject              |
-| `document_shares` | Members a `shared` document is shared with                              |
-| `deadlines`       | Due dates, optionally tied to a document, with recurrence and reminders |
-| `invitations`     | Pending invitations; only the SHA-256 hash of the token is stored       |
-| `audit_events`    | Append-only log of security-relevant actions                            |
+| Table              | Purpose                                                                     |
+| ------------------ | --------------------------------------------------------------------------- |
+| `families`         | A family organization                                                       |
+| `family_members`   | Accounts with a role, or managed profiles without an account (children)     |
+| `guardianships`    | Guardian and ward, effective while the ward is under 18                     |
+| `family_relations` | Parent and partner links between members; siblings and the rest are derived |
+| `documents`        | Document metadata, with visibility and an optional subject                  |
+| `document_shares`  | Members a `shared` document is shared with                                  |
+| `deadlines`        | Due dates, optionally tied to a document, with recurrence and reminders     |
+| `invitations`      | Pending invitations; only the SHA-256 hash of the token is stored           |
+| `audit_events`     | Append-only log of security-relevant actions                                |
 
 Files live in the private `documents` bucket at `{family_id}/{document_id}/{file}` and inherit the access of their document.
 
