@@ -1,5 +1,5 @@
 begin;
-select plan(13);
+select plan(15);
 
 select tests.create_user('alice');
 select tests.create_user('carol');
@@ -82,6 +82,19 @@ select lives_ok(
      values ((select family_id from ctx), (select electricity from docs),
              tests.member_id((select family_id from ctx), 'alice'), 'Electricity debit', current_date, 'bimonthly', true) $$,
   'a deadline can be paid automatically'
+);
+
+select lives_ok(
+  $$ update public.contracts
+       set terminated_on = current_date + 30, termination_document_id = (select electricity from docs)
+     where provider = 'Energia Verde' $$,
+  'a contract can be closed by a termination letter'
+);
+
+select is(
+  (select terminated_on from public.contracts where provider = 'Energia Verde'),
+  current_date + 30,
+  'the contract remembers until when it stays active'
 );
 
 select tests.authenticate_as('carol');
