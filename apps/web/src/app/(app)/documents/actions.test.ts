@@ -115,7 +115,12 @@ describe('uploadDocument', () => {
     expect(state.deadlines).toEqual([
       {
         documentId: 'new-doc',
-        deadline: { title: 'Pagare la bolletta', dueOn: '2026-12-20', amountCents: 8735 },
+        deadline: {
+          title: 'Pagare la bolletta',
+          dueOn: '2026-12-20',
+          amountCents: 8735,
+          recurrence: 'none',
+        },
       },
     ]);
   });

@@ -46,7 +46,11 @@ describe('readDeadlineForm', () => {
       title: 'Pagare la bolletta luce',
       dueOn: '2026-12-20',
       amountCents: 8735,
+      recurrence: 'none',
     });
+    expect(
+      readDeadlineForm(form({ ...complete, deadlineRecurrence: 'bimonthly' }))?.recurrence,
+    ).toBe('bimonthly');
     expect(readDeadlineForm(form({ ...complete, deadlineAmount: '' }))?.amountCents).toBeNull();
   });
 
@@ -55,5 +59,6 @@ describe('readDeadlineForm', () => {
     expect(readDeadlineForm(form({ ...complete, deadlineDueOn: '2026-13-01' }))).toBeUndefined();
     expect(readDeadlineForm(form({ ...complete, deadlineAmount: 'tanti' }))).toBeUndefined();
     expect(readDeadlineForm(form({ withDeadline: 'on' }))).toBeUndefined();
+    expect(readDeadlineForm(form({ ...complete, deadlineRecurrence: 'daily' }))).toBeUndefined();
   });
 });
