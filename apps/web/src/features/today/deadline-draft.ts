@@ -5,6 +5,7 @@ export interface DeadlineDraft {
   readonly dueOn: string;
   readonly amountCents: number | null;
   readonly recurrence: Recurrence;
+  readonly autoPay: boolean;
 }
 
 const recurrences: readonly Recurrence[] = [
@@ -56,5 +57,5 @@ export const readDeadlineForm = (form: FormData): DeadlineDraft | null | undefin
   if (title === '' || !validDate(dueOn) || amountCents === undefined || recurrence === undefined) {
     return undefined;
   }
-  return { title, dueOn, amountCents, recurrence };
+  return { title, dueOn, amountCents, recurrence, autoPay: form.get('deadlineAutoPay') === 'on' };
 };

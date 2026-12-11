@@ -26,6 +26,7 @@ const complete = {
   contractFrequency: 'monthly',
   contractInstallments: '24',
   contractNextDueOn: '2026-12-16',
+  contractPaymentMethod: 'direct_debit',
   contractHighlights: ['Vincolo di 24 mesi', ' ', 'Penale di 49 euro'],
   contractOwner: 'home:h-main',
 };
@@ -48,6 +49,7 @@ describe('readContractForm', () => {
       frequency: 'monthly',
       installments: 24,
       nextDueOn: '2026-12-16',
+      paymentMethod: 'direct_debit',
       highlights: ['Vincolo di 24 mesi', 'Penale di 49 euro'],
       homeId: 'h-main',
       memberId: null,
@@ -77,6 +79,7 @@ describe('readContractForm', () => {
       frequency: null,
       installments: null,
       nextDueOn: null,
+      paymentMethod: null,
       highlights: [],
       homeId: null,
       memberId: 'm-luca',
@@ -98,6 +101,7 @@ describe('readContractForm', () => {
       { contractOwner: 'home:elsewhere' },
       { contractOwner: 'member:stranger' },
       { contractOwner: '' },
+      { contractPaymentMethod: 'barter' },
     ];
     broken.forEach((change) => {
       expect(readContractForm(form({ ...complete, ...change }), owners)).toBeUndefined();

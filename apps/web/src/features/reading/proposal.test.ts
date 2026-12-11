@@ -66,7 +66,12 @@ describe('parseProposal', () => {
       visibility: 'family',
       issuedOn: '2026-11-05',
       expiresOn: null,
-      payment: { title: 'Pagare la bolletta luce', amountCents: 8735, dueOn: '2026-12-20' },
+      payment: {
+        title: 'Pagare la bolletta luce',
+        amountCents: 8735,
+        dueOn: '2026-12-20',
+        directDebit: false,
+      },
       contract: null,
       summary: 'Bolletta Enel di novembre.',
       confidence: 'high',
@@ -142,6 +147,7 @@ describe('contracts', () => {
     auto_renew: true,
     notice_days: 30,
     installment: { amount_cents: 2990, frequency: 'monthly', count: 24, next_due_on: '2026-12-16' },
+    payment_method: 'direct_debit',
     highlights: ['Vincolo di 24 mesi', '', 7, 'a', 'b', 'c', 'd'],
   };
 
@@ -156,6 +162,7 @@ describe('contracts', () => {
       autoRenew: true,
       noticeDays: 30,
       installment: { amountCents: 2990, frequency: 'monthly', count: 24, nextDueOn: '2026-12-16' },
+      paymentMethod: 'direct_debit',
       highlights: ['Vincolo di 24 mesi', 'a', 'b', 'c', 'd'],
     });
   });

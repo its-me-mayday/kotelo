@@ -9,8 +9,11 @@ import {
   frequencies,
   isContractKind,
   isFrequency,
+  isPaymentMethod,
+  paymentMethods,
   type ContractKind,
   type Frequency,
+  type PaymentMethod,
 } from '../house/contracts';
 
 export const maxReadableImageBytes = 5 * 1024 * 1024;
@@ -46,7 +49,12 @@ const answerExamples: Readonly<Record<Locale, string>> = {
     sensitive: false,
     issued_on: '2026-11-05',
     expires_on: null,
-    payment: { title: 'Pay the electricity bill', amount_cents: 8735, due_on: '2026-12-20' },
+    payment: {
+      title: 'Pay the electricity bill',
+      amount_cents: 8735,
+      due_on: '2026-12-20',
+      direct_debit: false,
+    },
     contract: null,
     summary: 'Electricity bill for November.',
     confidence: 'high',
@@ -58,7 +66,12 @@ const answerExamples: Readonly<Record<Locale, string>> = {
     sensitive: false,
     issued_on: '2026-11-05',
     expires_on: null,
-    payment: { title: 'Pagare la bolletta della luce', amount_cents: 8735, due_on: '2026-12-20' },
+    payment: {
+      title: 'Pagare la bolletta della luce',
+      amount_cents: 8735,
+      due_on: '2026-12-20',
+      direct_debit: false,
+    },
     contract: null,
     summary: 'Bolletta della luce di novembre.',
     confidence: 'high',
@@ -76,6 +89,7 @@ const contractExamples: Readonly<Record<Locale, string>> = {
     auto_renew: true,
     notice_days: 30,
     installment: { amount_cents: 2990, frequency: 'monthly', count: 24, next_due_on: '2026-12-16' },
+    payment_method: 'direct_debit',
     highlights: ['24 month lock-in', 'Early exit fee of 49 euro'],
   }),
   it: JSON.stringify({
@@ -88,6 +102,7 @@ const contractExamples: Readonly<Record<Locale, string>> = {
     auto_renew: true,
     notice_days: 30,
     installment: { amount_cents: 2990, frequency: 'monthly', count: 24, next_due_on: '2026-12-16' },
+    payment_method: 'direct_debit',
     highlights: ['Vincolo di 24 mesi', 'Penale di 49 euro se si recede prima'],
   }),
 };
@@ -105,13 +120,14 @@ export const readingInstructions = (locale: Locale): string =>
     'subject: the family member the document is about, chosen only from the names you are given, or null when it concerns the household or nobody listed.',
     'sensitive: true for health data and identity documents, otherwise false.',
     'issued_on and expires_on: dates printed on the document, or null. expires_on is when the document stops being valid, never a payment date.',
-    'payment: when the document asks for a payment by a date, the amount in euro cents, the due date and a short task title in the same language as the title; otherwise null.',
+    'payment: when the document asks for a payment by a date, the amount in euro cents, the due date, a short task title in the same language as the title, and direct_debit true when it is charged automatically to a bank account (domiciliazione, RID, SEPA direct debit); otherwise null.',
     `contract: when the document is a contract or a subscription (energy, gas, water, internet, phone, waste, mortgage, rent, condominium, insurance, gym, streaming and so on), describe it; otherwise null.`,
-    `  kind: one of ${contractKinds.join(', ')}. mobile is a personal phone line, internet is the home connection.`,
+    `  kind: one of ${contractKinds.join(', ')}. mobile is a personal phone line, internet is the home connection. waste is the yearly TARI tax notice of the municipality, paid once a year or in a few installments. condominium covers the fees asked by the building administrator.`,
     '  provider: the company, usually printed in the header, the logo or the signature; for a condominium the administrator; for TARI the municipality. reference: contract or customer number, or the POD or PDR code, or null.',
     '  address: the supply or property address printed on it, or null.',
     '  starts_on and ends_on: when it starts and ends, or null. auto_renew: whether it renews by itself. notice_days: days of notice needed to cancel, or null.',
     `  installment: the regular payment, or null: amount_cents in euro cents, frequency one of ${frequencies.join(', ')}, count of installments or null, next_due_on the next due date after today or null.`,
+    `  payment_method: one of ${paymentMethods.join(', ')}, or null. direct_debit means domiciliazione bancaria, RID or SEPA direct debit.`,
     `  highlights: up to 5 short sentences in ${languages[locale]} with what matters most: price and how it changes, lock-in, penalties, notice, what is included.`,
     `  A contract looks like this: ${contractExamples[locale]}`,
     `summary: one short sentence in ${languages[locale]} saying what the document is.`,
@@ -135,6 +151,7 @@ export interface PaymentProposal {
   readonly title: string;
   readonly amountCents: number;
   readonly dueOn: string;
+  readonly directDebit: boolean;
 }
 
 export interface InstallmentProposal {
@@ -154,6 +171,7 @@ export interface ContractProposal {
   readonly autoRenew: boolean;
   readonly noticeDays: number | null;
   readonly installment: InstallmentProposal | null;
+  readonly paymentMethod: PaymentMethod | null;
   readonly highlights: readonly string[];
 }
 
@@ -205,7 +223,7 @@ const readPayment = (value: unknown): PaymentProposal | null => {
     Number.isSafeInteger(amount) &&
     amount >= 0 &&
     title !== ''
-    ? { title, amountCents: amount, dueOn }
+    ? { title, amountCents: amount, dueOn, directDebit: value.direct_debit === true }
     : null;
 };
 
@@ -251,6 +269,7 @@ const readContract = (value: unknown): ContractProposal | null => {
     autoRenew: value.auto_renew === true,
     noticeDays: whole(value.notice_days, 0, 730),
     installment: readInstallment(value.installment),
+    paymentMethod: isPaymentMethod(value.payment_method) ? value.payment_method : null,
     highlights: (Array.isArray(value.highlights) ? (value.highlights as unknown[]) : [])
       .map((item) => text(item, 240))
       .filter((item) => item !== '')

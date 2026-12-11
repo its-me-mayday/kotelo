@@ -47,7 +47,9 @@ describe('readDeadlineForm', () => {
       dueOn: '2026-12-20',
       amountCents: 8735,
       recurrence: 'none',
+      autoPay: false,
     });
+    expect(readDeadlineForm(form({ ...complete, deadlineAutoPay: 'on' }))?.autoPay).toBe(true);
     expect(
       readDeadlineForm(form({ ...complete, deadlineRecurrence: 'bimonthly' }))?.recurrence,
     ).toBe('bimonthly');

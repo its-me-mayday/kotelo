@@ -1,5 +1,12 @@
 import { parseAmount, validDate } from '../today/deadline-draft';
-import { isContractKind, isFrequency, type ContractKind, type Frequency } from './contracts';
+import {
+  isContractKind,
+  isFrequency,
+  isPaymentMethod,
+  type ContractKind,
+  type Frequency,
+  type PaymentMethod,
+} from './contracts';
 
 export interface ContractDraft {
   readonly kind: ContractKind;
@@ -13,6 +20,7 @@ export interface ContractDraft {
   readonly frequency: Frequency | null;
   readonly installments: number | null;
   readonly nextDueOn: string | null;
+  readonly paymentMethod: PaymentMethod | null;
   readonly highlights: readonly string[];
   readonly homeId: string | null;
   readonly memberId: string | null;
@@ -77,6 +85,7 @@ export const readContractForm = (
   const installments = wholeNumber(field('contractInstallments'), 1, 600);
   const installmentCents = parseAmount(field('contractAmount'));
   const owner = ownerOf(field('contractOwner'), owners);
+  const method = field('contractPaymentMethod');
   if (
     !isContractKind(kind) ||
     provider === '' ||
@@ -88,6 +97,7 @@ export const readContractForm = (
     installments === undefined ||
     installmentCents === undefined ||
     owner === undefined ||
+    (method !== '' && !isPaymentMethod(method)) ||
     (startsOn !== null && endsOn !== null && endsOn < startsOn)
   ) {
     return undefined;
@@ -105,6 +115,7 @@ export const readContractForm = (
     frequency,
     installments,
     nextDueOn,
+    paymentMethod: isPaymentMethod(method) ? method : null,
     highlights: form
       .getAll('contractHighlights')
       .filter((item) => typeof item === 'string')

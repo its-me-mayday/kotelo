@@ -35,6 +35,7 @@ const contract = (overrides: Partial<Contract> = {}): Contract => ({
   frequency: 'bimonthly',
   installments: null,
   nextDueOn: '2026-12-20',
+  paymentMethod: null,
   highlights: [],
   ...overrides,
 });

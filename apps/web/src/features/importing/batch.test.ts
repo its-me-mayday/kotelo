@@ -22,7 +22,7 @@ const proposal: Proposal = {
   visibility: 'family',
   issuedOn: '2026-11-05',
   expiresOn: null,
-  payment: { title: 'Pagare la luce', amountCents: 8735, dueOn: '2026-12-20' },
+  payment: { title: 'Pagare la luce', amountCents: 8735, dueOn: '2026-12-20', directDebit: false },
   contract: null,
   summary: 'Bolletta di novembre.',
   confidence: 'high',

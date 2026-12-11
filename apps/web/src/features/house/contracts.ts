@@ -36,6 +36,20 @@ export const frequencies = [
 
 export type Frequency = (typeof frequencies)[number];
 
+export const paymentMethods = [
+  'direct_debit',
+  'bank_transfer',
+  'postal_slip',
+  'card',
+  'cash',
+  'other',
+] as const;
+
+export type PaymentMethod = (typeof paymentMethods)[number];
+
+export const isPaymentMethod = (value: unknown): value is PaymentMethod =>
+  paymentMethods.some((method) => method === value);
+
 export type ContractScope = 'home' | 'person';
 
 export const isContractKind = (value: unknown): value is ContractKind =>
@@ -159,6 +173,7 @@ export interface Contract {
   readonly frequency: Frequency | null;
   readonly installments: number | null;
   readonly nextDueOn: string | null;
+  readonly paymentMethod: PaymentMethod | null;
   readonly highlights: readonly string[];
 }
 
