@@ -29,11 +29,13 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
             <p className="mt-2 text-muted">{t('welcome.hint')}</p>
           </div>
           <WelcomeForm
-            suggestion={viewer.displayName.split('@')[0] ?? ''}
+            suggestion={viewer.profile.name ?? viewer.displayName.split('@')[0] ?? ''}
+            suggestedBirthDate={viewer.profile.birthDate ?? ''}
             labels={{
               familyName: t('welcome.familyName'),
               familyHint: t('welcome.familyHint'),
               yourName: t('welcome.yourName'),
+              birthDate: t('welcome.birthDate'),
               submit: t('welcome.submit'),
               problem: t('welcome.problem'),
               failed: t('welcome.failed'),
@@ -82,7 +84,15 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
           </span>
         </Link>
         <NavLinks items={pages} />
-        <form action={signOut}>
+        <form action={signOut} className="flex items-center gap-2">
+          {viewer.profile.picture !== null && (
+            <img
+              src={viewer.profile.picture}
+              alt=""
+              referrerPolicy="no-referrer"
+              className="size-8 rounded-full object-cover"
+            />
+          )}
           <button
             type="submit"
             title={t('nav.signOut')}

@@ -42,10 +42,20 @@ describe('createFamily', () => {
 
   it('creates the family with the person as its owner', async () => {
     expect(
-      await createFamily(initialWelcomeState, form({ familyName: 'Rossi', yourName: 'Luca' })),
+      await createFamily(
+        initialWelcomeState,
+        form({ familyName: 'Rossi', yourName: 'Luca', birthDate: '1992-05-24' }),
+      ),
     ).toEqual(initialWelcomeState);
     expect(state.calls).toEqual([
-      { name: 'create_family', params: { family_name: 'Rossi', owner_display_name: 'Luca' } },
+      {
+        name: 'create_family',
+        params: {
+          family_name: 'Rossi',
+          owner_display_name: 'Luca',
+          owner_birth_date: '1992-05-24',
+        },
+      },
     ]);
     expect(state.revalidated).toEqual(['/']);
   });
@@ -53,7 +63,13 @@ describe('createFamily', () => {
   it('keeps what was typed when something is missing', async () => {
     expect(
       await createFamily(initialWelcomeState, form({ familyName: '', yourName: 'Luca' })),
-    ).toEqual({ errors: { familyName: true }, failed: false, familyName: '', yourName: 'Luca' });
+    ).toEqual({
+      errors: { familyName: true },
+      failed: false,
+      familyName: '',
+      yourName: 'Luca',
+      birthDate: '',
+    });
     expect(state.calls).toEqual([]);
     expect(await createFamily(initialWelcomeState, form({}))).toMatchObject({
       errors: { familyName: true, yourName: true },
@@ -64,7 +80,7 @@ describe('createFamily', () => {
     state.error = { message: 'x' };
     expect(
       await createFamily(initialWelcomeState, form({ familyName: 'Rossi', yourName: 'Luca' })),
-    ).toEqual({ errors: {}, failed: true, familyName: 'Rossi', yourName: 'Luca' });
+    ).toEqual({ errors: {}, failed: true, familyName: 'Rossi', yourName: 'Luca', birthDate: '' });
     expect(state.revalidated).toEqual([]);
   });
 });

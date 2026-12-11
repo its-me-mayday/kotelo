@@ -22,6 +22,9 @@ export const it: Readonly<Record<MessageKey, string>> = {
   'login.bubble.busy': 'Apro il bozzolo…',
   'login.bubble.sad': 'Mmh, qualcosa non torna. Riproviamo?',
   'login.signup': 'Crea un account',
+  'login.google': 'Continua con Google',
+  'login.googleFailed': 'L’accesso con Google non è disponibile al momento.',
+  'welcome.birthDate': 'Data di nascita (facoltativa)',
   'welcome.title': 'Benvenuto in Kotelo',
   'welcome.hint':
     'Comincia creando la tua famiglia. Case, persone e documenti li aggiungi tu, man mano.',

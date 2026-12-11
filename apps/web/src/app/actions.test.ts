@@ -4,6 +4,9 @@ const state = vi.hoisted(() => ({
   signInError: null as { message: string } | null,
   credentials: [] as unknown[],
   signedOut: false,
+  oauth: [] as unknown[],
+  oauthError: null as { message: string } | null,
+  origin: null as string | null,
   redirects: [] as string[],
 }));
 
@@ -15,6 +18,14 @@ vi.mock('../adapters/supabase/server-client', () => ({
           state.credentials.push(credentials);
           return Promise.resolve({ error: state.signInError });
         },
+        signInWithOAuth: (request: unknown) => {
+          state.oauth.push(request);
+          return Promise.resolve(
+            state.oauthError === null
+              ? { data: { url: 'https://accounts.google.com/o/oauth2/auth?x=1' }, error: null }
+              : { data: { url: null }, error: state.oauthError },
+          );
+        },
         signOut: () => {
           state.signedOut = true;
           return Promise.resolve({ error: null });
@@ -23,13 +34,17 @@ vi.mock('../adapters/supabase/server-client', () => ({
     }),
 }));
 
+vi.mock('next/headers', () => ({
+  headers: () => Promise.resolve({ get: () => state.origin }),
+}));
+
 vi.mock('next/navigation', () => ({
   redirect: (path: string) => {
     state.redirects.push(path);
   },
 }));
 
-const { signIn, signOut } = await import('./actions');
+const { signIn, signInWithGoogle, signOut } = await import('./actions');
 
 const form = (entries: Record<string, string>): FormData => {
   const data = new FormData();
@@ -103,5 +118,38 @@ describe('signOut', () => {
 
     expect(state.signedOut).toBe(true);
     expect(state.redirects).toContain('/login');
+  });
+});
+
+describe('signInWithGoogle', () => {
+  beforeEach(() => {
+    state.oauth.length = 0;
+    state.redirects.length = 0;
+    state.oauthError = null;
+    state.origin = 'http://localhost:3100';
+  });
+
+  it('sends the person to Google asking for profile and birthday only', async () => {
+    await signInWithGoogle(form({}));
+    expect(state.redirects).toEqual(['https://accounts.google.com/o/oauth2/auth?x=1']);
+    expect(state.oauth[0]).toMatchObject({
+      provider: 'google',
+      options: { redirectTo: 'http://localhost:3100/auth/callback?next=%2F' },
+    });
+    expect(JSON.stringify(state.oauth[0])).toContain('user.birthday.read');
+    expect(JSON.stringify(state.oauth[0])).not.toContain('drive');
+  });
+
+  it('keeps the invitation to open afterwards, and a default origin', async () => {
+    const path = `/invite/${'a'.repeat(64)}`;
+    state.origin = null;
+    await signInWithGoogle(form({ next: path }));
+    expect(JSON.stringify(state.oauth[0])).toContain(encodeURIComponent(path));
+  });
+
+  it('comes back to the login page when Google is not available', async () => {
+    state.oauthError = { message: 'provider disabled' };
+    await signInWithGoogle(form({}));
+    expect(state.redirects).toEqual(['/login?failed=google']);
   });
 });

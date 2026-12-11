@@ -13,17 +13,19 @@ export async function createFamily(_previous: WelcomeState, form: FormData): Pro
   };
   const familyName = typed('familyName');
   const yourName = typed('yourName');
+  const birthDate = typed('birthDate');
   if (!read.ok) {
-    return { errors: read.errors, failed: false, familyName, yourName };
+    return { errors: read.errors, failed: false, familyName, yourName, birthDate };
   }
   const supabase = await supabaseServerClient();
   const { error } = await supabase.rpc('create_family', {
     family_name: read.draft.familyName,
     owner_display_name: read.draft.yourName,
+    owner_birth_date: read.draft.birthDate,
   });
   if (error !== null) {
-    return { errors: {}, failed: true, familyName, yourName };
+    return { errors: {}, failed: true, familyName, yourName, birthDate };
   }
   revalidatePath('/', 'layout');
-  return { errors: {}, failed: false, familyName: '', yourName: '' };
+  return { errors: {}, failed: false, familyName: '', yourName: '', birthDate: '' };
 }

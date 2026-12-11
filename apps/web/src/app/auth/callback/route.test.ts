@@ -1,9 +1,22 @@
 import { NextRequest } from 'next/server';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const state = vi.hoisted(() => ({
-  error: null as { message: string } | null,
-  codes: [] as string[],
+interface State {
+  error: { message: string } | null;
+  codes: string[];
+  token: string | null;
+  updates: unknown[];
+  people: { ok: boolean; body: unknown };
+  fetched: string[];
+}
+
+const state = vi.hoisted((): State => ({
+  error: null,
+  codes: [],
+  token: null,
+  updates: [],
+  people: { ok: true, body: {} },
+  fetched: [],
 }));
 
 vi.mock('../../../adapters/supabase/server-client', () => ({
@@ -12,11 +25,23 @@ vi.mock('../../../adapters/supabase/server-client', () => ({
       auth: {
         exchangeCodeForSession: (code: string) => {
           state.codes.push(code);
-          return Promise.resolve({ error: state.error });
+          return Promise.resolve({
+            data: { session: state.token === null ? null : { provider_token: state.token } },
+            error: state.error,
+          });
+        },
+        updateUser: (change: unknown) => {
+          state.updates.push(change);
+          return Promise.resolve({ error: null });
         },
       },
     }),
 }));
+
+vi.stubGlobal('fetch', (url: string, init: { headers: Record<string, string> }) => {
+  state.fetched.push(`${url} ${init.headers.Authorization ?? ''}`);
+  return Promise.resolve({ ok: state.people.ok, json: () => Promise.resolve(state.people.body) });
+});
 
 const { GET } = await import('./route');
 
@@ -27,6 +52,10 @@ describe('auth callback', () => {
   beforeEach(() => {
     state.error = null;
     state.codes.length = 0;
+    state.token = null;
+    state.updates.length = 0;
+    state.fetched.length = 0;
+    state.people = { ok: true, body: {} };
   });
 
   it('turns the emailed code into a session and goes home', async () => {
@@ -52,5 +81,30 @@ describe('auth callback', () => {
     expect((await GET(request('?code=abc'))).headers.get('location')).toBe(
       'http://localhost:3100/login',
     );
+  });
+
+  it('keeps the birth date Google knows, once, in the profile', async () => {
+    state.token = 'google-token';
+    state.people = {
+      ok: true,
+      body: { birthdays: [{ date: { year: 1992, month: 5, day: 24 } }] },
+    };
+    await GET(request('?code=abc'));
+    expect(state.fetched[0]).toContain('people.googleapis.com');
+    expect(state.fetched[0]).toContain('Bearer google-token');
+    expect(state.updates).toEqual([{ data: { birth_date: '1992-05-24' } }]);
+  });
+
+  it('does nothing about the birth date when Google has none or refuses', async () => {
+    state.token = 'google-token';
+    await GET(request('?code=abc'));
+    state.people = { ok: false, body: {} };
+    await GET(request('?code=abc'));
+    expect(state.updates).toEqual([]);
+  });
+
+  it('does not ask Google anything for a plain email sign in', async () => {
+    await GET(request('?code=abc'));
+    expect(state.fetched).toEqual([]);
   });
 });

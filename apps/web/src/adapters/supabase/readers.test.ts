@@ -89,6 +89,7 @@ describe('readers', () => {
       userId: 'u1',
       displayName: 'Anna',
       membership: { memberId: 'm1', familyId: 'f1', role: 'owner' },
+      profile: { name: null, picture: null, birthDate: null },
     });
   });
 
@@ -100,6 +101,7 @@ describe('readers', () => {
       userId: 'u2',
       displayName: 'frank@kotelo.local',
       membership: null,
+      profile: { name: null, picture: null, birthDate: null },
     });
   });
 

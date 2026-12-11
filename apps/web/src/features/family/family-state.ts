@@ -5,6 +5,7 @@ export interface WelcomeState {
   readonly failed: boolean;
   readonly familyName: string;
   readonly yourName: string;
+  readonly birthDate: string;
 }
 
 export const initialWelcomeState: WelcomeState = {
@@ -12,4 +13,5 @@ export const initialWelcomeState: WelcomeState = {
   failed: false,
   familyName: '',
   yourName: '',
+  birthDate: '',
 };

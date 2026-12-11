@@ -5,6 +5,7 @@ import type {
   Membership,
   MemberRole,
 } from '../../features/documents/detail';
+import { profileFromMetadata, type GoogleProfile } from '../../features/auth/google';
 import type { Guardianship, Relation } from '../../features/family/relations';
 import type { DocumentSummary } from '../../features/documents/filter';
 import type { Contract, Home } from '@kotelo/home';
@@ -41,6 +42,7 @@ export interface Viewer {
   readonly userId: string;
   readonly displayName: string;
   readonly membership: Membership | null;
+  readonly profile: GoogleProfile;
 }
 
 interface ViewerRow {
@@ -66,6 +68,7 @@ export const loadViewer = cache(async (): Promise<Viewer | null> => {
   return {
     userId: data.user.id,
     displayName: member?.display_name ?? data.user.email ?? '',
+    profile: profileFromMetadata(data.user.user_metadata),
     membership:
       member === null
         ? null
