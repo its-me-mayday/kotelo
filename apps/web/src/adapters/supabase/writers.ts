@@ -1,5 +1,6 @@
 import type { Membership, StoredFile } from '../../features/documents/detail';
 import { objectPath, type DocumentDraft } from '../../features/documents/draft';
+import type { UsageRecord } from '../../features/reading/usage';
 import type { DeadlineDraft } from '../../features/today/deadline-draft';
 import { supabaseServerClient } from './server-client';
 
@@ -104,4 +105,23 @@ export const createDeadline = async (
   return inserted.error === null
     ? { ok: true, id: inserted.data.id }
     : { ok: false, reason: 'database' };
+};
+
+export const recordUsage = async (membership: Membership, usage: UsageRecord): Promise<boolean> => {
+  const supabase = await supabaseServerClient();
+  const inserted = await supabase.from('ai_usage').insert({
+    family_id: membership.familyId,
+    member_id: membership.memberId,
+    purpose: usage.purpose,
+    provider: usage.provider,
+    model: usage.model,
+    outcome: usage.outcome,
+    cached_input_tokens: usage.tokens.cachedInput,
+    uncached_input_tokens: usage.tokens.uncachedInput,
+    output_tokens: usage.tokens.output,
+    cost_usd: usage.costUsd,
+    peak: usage.peak,
+    duration_ms: usage.durationMs,
+  });
+  return inserted.error === null;
 };

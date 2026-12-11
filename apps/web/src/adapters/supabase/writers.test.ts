@@ -56,7 +56,7 @@ vi.mock('./server-client', () => ({
     }),
 }));
 
-const { createDeadline, createDocument, deleteDocument } = await import('./writers');
+const { createDeadline, createDocument, deleteDocument, recordUsage } = await import('./writers');
 
 const membership = { memberId: 'm-luca', familyId: 'fam', role: 'owner' as const };
 
@@ -180,5 +180,35 @@ describe('createDeadline', () => {
         amountCents: null,
       }),
     ).toEqual({ ok: false, reason: 'database' });
+  });
+});
+
+describe('recordUsage', () => {
+  beforeEach(() => {
+    state.calls.length = 0;
+    state.failures.clear();
+  });
+
+  const usage = {
+    provider: 'deepseek',
+    model: 'deepseek-flash',
+    purpose: 'read_document' as const,
+    outcome: 'ok' as const,
+    tokens: { cachedInput: 640, uncachedInput: 260, output: 120 },
+    costUsd: 0.00011292,
+    peak: false,
+    durationMs: 1500,
+  };
+
+  it('stores tokens and cost for the member who asked', async () => {
+    expect(await recordUsage(membership, usage)).toBe(true);
+    expect(state.calls[0]).toBe(
+      'ai_usage.insert {"family_id":"fam","member_id":"m-luca","purpose":"read_document","provider":"deepseek","model":"deepseek-flash","outcome":"ok","cached_input_tokens":640,"uncached_input_tokens":260,"output_tokens":120,"cost_usd":0.00011292,"peak":false,"duration_ms":1500}',
+    );
+  });
+
+  it('reports a refused record', async () => {
+    state.failures.add('ai_usage.insert');
+    expect(await recordUsage(membership, usage)).toBe(false);
   });
 });
