@@ -1,6 +1,14 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { fileLinks, loadDocument, loadViewer } from '../../../../adapters/supabase/readers';
+import {
+  fileLinks,
+  loadContracts,
+  loadDocument,
+  loadHomes,
+  loadMembers,
+  loadViewer,
+} from '../../../../adapters/supabase/readers';
+import { ContractCard } from './contract-card';
 import {
   CategoryIcon,
   ChevronLeftIcon,
@@ -29,10 +37,13 @@ export default async function DocumentPage({ params }: { params: Promise<{ id: s
   if (!uuid.test(id)) {
     notFound();
   }
-  const [document, viewer, { locale, t }] = await Promise.all([
+  const [document, viewer, { locale, t }, contracts, homes, members] = await Promise.all([
     loadDocument(id),
     loadViewer(),
     requestTranslator(),
+    loadContracts(id),
+    loadHomes(),
+    loadMembers(),
   ]);
   if (document === null) {
     notFound();
@@ -136,6 +147,17 @@ export default async function DocumentPage({ params }: { params: Promise<{ id: s
               </div>
             )}
           </dl>
+
+          {contracts.map((contract) => (
+            <ContractCard
+              key={contract.id}
+              contract={contract}
+              homes={homes}
+              members={members}
+              locale={locale}
+              t={t}
+            />
+          ))}
 
           {links !== null && (
             <div className="animate-rise flex gap-2" style={{ '--i': 4 }}>
