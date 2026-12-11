@@ -1,4 +1,10 @@
 import type { FamilyMember } from '../documents/detail';
+import {
+  buildFamily,
+  type FamilyPerson,
+  type Guardianship,
+  type Relation,
+} from '../family/relations';
 import type { DocumentSummary } from '../documents/filter';
 import { isActive, type Contract, type Home } from '../house/contracts';
 import { scheduleOpen, type Deadline } from '../today/schedule';
@@ -17,6 +23,9 @@ export const readQuestion = (value: unknown): string | null => {
 export interface FamilyFacts {
   readonly today: string;
   readonly viewer: string;
+  readonly viewerId: string;
+  readonly relations: readonly Relation[];
+  readonly guardianships: readonly Guardianship[];
   readonly members: readonly FamilyMember[];
   readonly homes: readonly Home[];
   readonly contracts: readonly Contract[];
@@ -37,6 +46,24 @@ const timing = (days: number): string => {
   return days > 0 ? `in ${String(days)} days` : `${String(-days)} days overdue`;
 };
 
+const listOf = (names: readonly string[]): string =>
+  new Intl.ListFormat('en', { style: 'long', type: 'conjunction' }).format(names);
+
+const personLine = (person: FamilyPerson, names: ReadonlyMap<string, string>): string => {
+  const called = (ids: readonly string[]): string[] => ids.map((id) => names.get(id) ?? 'unknown');
+  return line([
+    `- ${person.displayName}`,
+    person.kinship === 'self' && 'the person asking',
+    person.kinship !== 'self' && person.kinship !== 'other' && `asker's ${person.kinship}`,
+    person.age !== null && `${String(person.age)} years old`,
+    person.partners.length > 0 && `partner of ${listOf(called(person.partners))}`,
+    person.parents.length > 0 && `child of ${listOf(called(person.parents))}`,
+    person.children.length > 0 && `parent of ${listOf(called(person.children))}`,
+    person.guardians.length > 0 && `looked after by ${listOf(called(person.guardians))} until 18`,
+    !person.hasAccount && 'no account',
+  ]);
+};
+
 export const documentLimit = 300;
 
 export const familySnapshot = (facts: FamilyFacts): string => {
@@ -49,9 +76,19 @@ export const familySnapshot = (facts: FamilyFacts): string => {
     }
     return `person ${memberName.get(contract.memberId ?? '') ?? 'unknown'}`;
   };
+  const family = buildFamily(
+    facts.members,
+    facts.relations,
+    facts.guardianships,
+    facts.viewerId,
+    facts.today,
+  );
   return [
     `Today: ${facts.today}. Asking: ${facts.viewer}.`,
-    `Family: ${facts.members.map((member) => member.displayName).join(', ') || 'none'}.`,
+    'Family:',
+    ...(family.byId.size === 0
+      ? ['- none']
+      : [...family.byId.values()].map((person) => personLine(person, memberName))),
     'Homes:',
     ...facts.homes.map((home) =>
       line([`- ${home.name}`, home.address, home.isPrimary && 'primary home']),

@@ -32,7 +32,13 @@ vi.mock('../../../adapters/supabase/readers', () => ({
         ? null
         : { userId: 'u1', displayName: 'Luca', membership: state.membership },
     ),
-  loadMembers: () => Promise.resolve([{ id: 'm1', displayName: 'Luca', hasAccount: true }]),
+  loadMembers: () =>
+    Promise.resolve([
+      { id: 'm1', displayName: 'Luca', hasAccount: true, birthDate: '1992-05-10' },
+      { id: 'm3', displayName: 'Edoardo', hasAccount: false, birthDate: '2019-08-30' },
+    ]),
+  loadRelations: () => Promise.resolve([{ fromId: 'm1', toId: 'm3', kind: 'parent' }]),
+  loadGuardianships: () => Promise.resolve([{ guardianId: 'm1', wardId: 'm3' }]),
   loadHomes: () =>
     Promise.resolve([{ id: 'h1', name: 'Casa', address: 'Via delle Mimose 4', isPrimary: true }]),
   loadContracts: () => Promise.resolve([]),

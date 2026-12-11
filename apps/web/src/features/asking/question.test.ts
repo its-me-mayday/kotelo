@@ -37,10 +37,18 @@ const contract = (overrides: Partial<Contract> = {}): Contract => ({
 const facts: FamilyFacts = {
   today: '2026-12-11',
   viewer: 'Luca',
+  viewerId: 'm1',
   members: [
-    { id: 'm1', displayName: 'Luca', hasAccount: true, birthDate: null },
-    { id: 'm2', displayName: 'Nicole', hasAccount: true, birthDate: null },
+    { id: 'm1', displayName: 'Luca', hasAccount: true, birthDate: '1992-05-10' },
+    { id: 'm2', displayName: 'Nicole', hasAccount: true, birthDate: '1993-02-01' },
+    { id: 'm3', displayName: 'Edoardo', hasAccount: false, birthDate: '2019-08-30' },
   ],
+  relations: [
+    { fromId: 'm1', toId: 'm2', kind: 'partner' },
+    { fromId: 'm1', toId: 'm3', kind: 'parent' },
+    { fromId: 'm2', toId: 'm3', kind: 'parent' },
+  ],
+  guardianships: [{ guardianId: 'm1', wardId: 'm3' }],
   homes: [
     { id: 'h1', name: 'Casa', address: 'Via delle Mimose 4, Milano', isPrimary: true },
     { id: 'h2', name: 'Mare', address: null, isPrimary: false },
@@ -129,6 +137,16 @@ describe('readQuestion', () => {
 describe('familySnapshot', () => {
   const snapshot = familySnapshot(facts);
 
+  it('tells who is who in the family, from the point of view of whoever asks', () => {
+    expect(snapshot).toContain(
+      '- Luca | the person asking | 34 years old | partner of Nicole | parent of Edoardo',
+    );
+    expect(snapshot).toContain(
+      "- Edoardo | asker's child | 7 years old | child of Luca and Nicole | looked after by Luca until 18 | no account",
+    );
+    expect(snapshot).toContain("- Nicole | asker's partner | 33 years old | partner of Luca");
+  });
+
   it('rolls automatic payments forward, counts the days and drops ended series', () => {
     const base = facts.deadlines[0];
     if (base === undefined) {
@@ -169,7 +187,7 @@ describe('familySnapshot', () => {
   });
 
   it('says when the family is empty', () => {
-    expect(familySnapshot({ ...facts, members: [] })).toContain('Family: none.');
+    expect(familySnapshot({ ...facts, members: [] })).toContain('Family:\n- none');
   });
 });
 

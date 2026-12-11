@@ -5,8 +5,10 @@ import {
   loadContracts,
   loadDeadlines,
   loadDocuments,
+  loadGuardianships,
   loadHomes,
   loadMembers,
+  loadRelations,
   loadViewer,
 } from '../../../adapters/supabase/readers';
 import { recordUsage } from '../../../adapters/supabase/writers';
@@ -38,17 +40,23 @@ export async function askOiva(form: FormData): Promise<AskOutcome> {
   if (viewer === null || membership === null) {
     return { ok: false, reason: 'forbidden' };
   }
-  const [members, homes, contracts, deadlines, documents, locale] = await Promise.all([
-    loadMembers(),
-    loadHomes(),
-    loadContracts(),
-    loadDeadlines(),
-    loadDocuments(),
-    requestLocale(),
-  ]);
+  const [members, relations, guardianships, homes, contracts, deadlines, documents, locale] =
+    await Promise.all([
+      loadMembers(),
+      loadRelations(),
+      loadGuardianships(),
+      loadHomes(),
+      loadContracts(),
+      loadDeadlines(),
+      loadDocuments(),
+      requestLocale(),
+    ]);
   const snapshot = familySnapshot({
     today: isoDateIn(new Date(), appTimeZone()),
     viewer: viewer.displayName,
+    viewerId: membership.memberId,
+    relations,
+    guardianships,
     members,
     homes,
     contracts,
