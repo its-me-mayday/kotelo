@@ -19,6 +19,7 @@
     "check:dependencies": "node tools/bin/check-dependencies.ts",
     "check:commit": "node tools/bin/check-commit-message.ts",
     "security:audit": "node tools/bin/audit.ts",
+    "security:scan": "sh tools/security-scan.sh",
     "verify": "pnpm format:check && pnpm check:comments && pnpm check:boundaries && pnpm check:dependencies && pnpm security:audit && pnpm typecheck && pnpm lint && pnpm test:coverage",
     "prepare": "git config core.hooksPath .githooks"
   },
