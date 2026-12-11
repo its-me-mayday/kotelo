@@ -35,6 +35,7 @@ import {
 import type { ContractDraft } from '@kotelo/home';
 import { readWorkForm, workFacts, type WorkProposal } from '@kotelo/work';
 import { contractFacts, readContractForm, readTerminationForm } from '@kotelo/home';
+import { linkableGroups } from '../../../features/house/bills';
 import { readDeadlineForm } from '../../../features/today/deadline-draft';
 import { appTimeZone, requestLocale } from '../../../i18n/server';
 import { isoDateIn } from '../../../lib/format';
@@ -117,7 +118,8 @@ export async function saveDocument(form: FormData): Promise<SaveOutcome> {
   }
   const billContract = form.get('contractId');
   const contractId =
-    result.draft.category === 'bill' &&
+    linkableGroups.includes(result.draft.category) &&
+    contract === null &&
     typeof billContract === 'string' &&
     contracts.some((item) => item.id === billContract)
       ? billContract

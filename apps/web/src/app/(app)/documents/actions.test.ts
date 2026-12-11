@@ -292,13 +292,14 @@ describe('uploadDocument', () => {
     expect(state.redirects).toEqual(['/documents/new-doc']);
   });
 
-  it('links a bill to the contract it belongs to, and only a bill to a known contract', async () => {
+  it('links a bill or contract document to a known contract, and nothing else', async () => {
     await uploadDocument(empty, uploadForm({ category: 'bill', contractId: 'c-gas' }));
     await uploadDocument(empty, uploadForm({ category: 'bill', contractId: 'c-unknown' }));
     await uploadDocument(empty, uploadForm({ category: 'note', contractId: 'c-gas' }));
+    await uploadDocument(empty, uploadForm({ category: 'contract', contractId: 'c-gas' }));
     expect(
       state.created.map((draft) => (draft as { contractId: string | null }).contractId),
-    ).toEqual(['c-gas', null, null]);
+    ).toEqual(['c-gas', null, null, 'c-gas']);
   });
 
   it('refuses people outside a family and read-only members', async () => {

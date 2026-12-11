@@ -2,7 +2,12 @@ import Link from 'next/link';
 import { ContractIcon } from '../../../../components/contract-icon';
 import { lastDayOf, upcomingInstallments, type Contract, type Home } from '@kotelo/home';
 import { linkBills } from './link-actions';
-import { billsTotal, type Bill, type UnlinkedBill } from '../../../../features/house/bills';
+import {
+  billsTotal,
+  inGroup,
+  type Bill,
+  type UnlinkedBill,
+} from '../../../../features/house/bills';
 import type { FamilyMember } from '../../../../features/documents/detail';
 import type { Locale } from '../../../../i18n/i18n';
 import type { requestTranslator } from '../../../../i18n/server';
@@ -27,6 +32,7 @@ export function ContractCard({
   locale: Locale;
   t: Translate;
 }) {
+  const billList = inGroup('bill', bills);
   const home = homes.find((item) => item.id === contract.homeId);
   const person = members.find((item) => item.id === contract.memberId);
   const place =
@@ -170,20 +176,43 @@ export function ContractCard({
         </div>
       )}
 
+      {inGroup('contract', bills).length > 0 && (
+        <div>
+          <h3 className="mb-2 text-xs font-medium tracking-wide text-muted uppercase">
+            {t('contract.documents')}
+          </h3>
+          <ul className="divide-y divide-line rounded-2xl bg-paper/70 px-3">
+            {inGroup('contract', bills).map((bill) => (
+              <li key={bill.id}>
+                <Link
+                  href={`/documents/${bill.id}`}
+                  className="flex items-center justify-between gap-3 py-2 text-sm hover:text-accent"
+                >
+                  <span className="min-w-0 truncate">{bill.title}</span>
+                  <span className="shrink-0 text-xs text-muted">
+                    {formatDate(locale, bill.date)}
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
       <div>
         <h3 className="mb-2 flex items-baseline justify-between text-xs font-medium tracking-wide text-muted uppercase">
           <span>{t('contract.bills')}</span>
-          {bills.length > 0 && billsTotal(bills) > 0 && (
+          {billList.length > 0 && billsTotal(billList) > 0 && (
             <span className="font-normal normal-case tabular-nums">
-              {t('contract.bills.total', { amount: formatMoney(locale, billsTotal(bills)) })}
+              {t('contract.bills.total', { amount: formatMoney(locale, billsTotal(billList)) })}
             </span>
           )}
         </h3>
-        {bills.length === 0 ? (
+        {billList.length === 0 ? (
           <p className="text-sm text-muted">{t('contract.bills.none')}</p>
         ) : (
           <ul className="divide-y divide-line rounded-2xl bg-paper/70 px-3">
-            {bills.map((bill) => (
+            {billList.map((bill) => (
               <li key={bill.id}>
                 <Link
                   href={`/documents/${bill.id}`}

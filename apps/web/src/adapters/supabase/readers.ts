@@ -206,7 +206,7 @@ export const loadBills = cache(async (contractIds: readonly string[]): Promise<B
   const supabase = await supabaseServerClient();
   const { data, error } = await supabase
     .from('documents')
-    .select('id, contract_id, title, issued_on, created_at')
+    .select('id, contract_id, category, title, issued_on, created_at')
     .in('contract_id', ids)
     .is('archived_at', null)
     .overrideTypes<BillDocumentRow[], { merge: false }>();
@@ -234,8 +234,8 @@ export const loadUnlinkedBills = cache(async (): Promise<UnlinkedBill[]> => {
   const supabase = await supabaseServerClient();
   const { data, error } = await supabase
     .from('documents')
-    .select('id, contract_id, title, issued_on, created_at')
-    .like('category', 'bill%')
+    .select('id, contract_id, category, title, issued_on, created_at')
+    .or('category.like.bill%,category.like.contract%')
     .is('contract_id', null)
     .is('archived_at', null)
     .overrideTypes<BillDocumentRow[], { merge: false }>();

@@ -1,10 +1,17 @@
 import { describe, expect, it } from 'vitest';
 import type { Contract } from '@kotelo/home';
-import { billsOf, billsTotal, proposeLinks, toBills, toUnlinkedBills } from './bills';
+import { billsOf, billsTotal, inGroup, proposeLinks, toBills, toUnlinkedBills } from './bills';
 
-const document = (id: string, contract: string | null, issued: string | null, created: string) => ({
+const document = (
+  id: string,
+  contract: string | null,
+  issued: string | null,
+  created: string,
+  category = 'bill.electricity',
+) => ({
   id,
   contract_id: contract,
+  category,
   title: `Bolletta ${id}`,
   issued_on: issued,
   created_at: `${created}T10:00:00Z`,
@@ -25,9 +32,37 @@ describe('toBills', () => {
       ],
     );
     expect(bills).toEqual([
-      { id: 'b', contractId: 'c1', title: 'Bolletta b', date: '2026-10-05', amountCents: null },
-      { id: 'a', contractId: 'c1', title: 'Bolletta a', date: '2026-08-10', amountCents: 8735 },
+      {
+        id: 'b',
+        contractId: 'c1',
+        group: 'bill',
+        title: 'Bolletta b',
+        date: '2026-10-05',
+        amountCents: null,
+      },
+      {
+        id: 'a',
+        contractId: 'c1',
+        group: 'bill',
+        title: 'Bolletta a',
+        date: '2026-08-10',
+        amountCents: 8735,
+      },
     ]);
+  });
+});
+
+describe('inGroup', () => {
+  it('tells contractual documents from bills', () => {
+    const all = toBills(
+      [
+        document('a', 'c1', '2026-08-10', '2026-08-10'),
+        document('b', 'c1', '2026-09-10', '2026-09-10', 'contract.addendum'),
+      ],
+      [],
+    );
+    expect(inGroup('contract', all).map((item) => item.id)).toEqual(['b']);
+    expect(inGroup('bill', all).map((item) => item.id)).toEqual(['a']);
   });
 });
 
@@ -76,6 +111,15 @@ describe('toUnlinkedBills and proposeLinks', () => {
   it('lists the loose bills newest first with what can tell their provider', () => {
     expect(unlinked.map((bill) => bill.id)).toEqual(['b', 'c', 'a']);
     expect(unlinked[0]?.clue).toBe('Fattura ottobre Energia Verde ottobre');
+  });
+
+  it('never proposes a contract file, nor its own termination letter, as a document of itself', () => {
+    const luce = {
+      ...contract('luce', 'Energia Verde'),
+      documentId: 'a',
+      terminationDocumentId: 'b',
+    } as Contract;
+    expect(proposeLinks([luce], unlinked)).toEqual([]);
   });
 
   it('proposes the contract whose provider the bill names, even an ended one', () => {

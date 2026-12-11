@@ -824,29 +824,31 @@ export function UploadForm({
           )}
         </section>
 
-        {category === 'bill' && contracts.length > 0 && (
-          <section className="animate-rise" style={{ '--i': 9 }}>
-            <label className="block text-xs text-muted">
-              {labels.contract.billOf}
-              <select
-                name="contractId"
-                value={billContract}
-                onChange={(event) => {
-                  setBillContract(event.target.value);
-                }}
-                className={`${inputClass} mt-1`}
-              >
-                <option value="">{labels.contract.none}</option>
-                {contracts.map((item) => (
-                  <option key={item.id} value={item.id}>
-                    {labels.contract.kinds[item.kind]} · {item.provider}
-                  </option>
-                ))}
-              </select>
-              <span className="mt-1 block">{labels.contract.billOfHint}</span>
-            </label>
-          </section>
-        )}
+        {(category === 'bill' || category === 'contract') &&
+          !withContract &&
+          contracts.length > 0 && (
+            <section className="animate-rise" style={{ '--i': 9 }}>
+              <label className="block text-xs text-muted">
+                {labels.contract.billOf}
+                <select
+                  name="contractId"
+                  value={billContract}
+                  onChange={(event) => {
+                    setBillContract(event.target.value);
+                  }}
+                  className={`${inputClass} mt-1`}
+                >
+                  <option value="">{labels.contract.none}</option>
+                  {contracts.map((item) => (
+                    <option key={item.id} value={item.id}>
+                      {labels.contract.kinds[item.kind]} · {item.provider}
+                    </option>
+                  ))}
+                </select>
+                <span className="mt-1 block">{labels.contract.billOfHint}</span>
+              </label>
+            </section>
+          )}
 
         {contracts.length > 0 && (
           <section className="animate-rise space-y-3" style={{ '--i': 10 }}>

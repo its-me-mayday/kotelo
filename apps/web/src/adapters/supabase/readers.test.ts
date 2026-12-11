@@ -272,6 +272,7 @@ describe('readers', () => {
         {
           id: 'd1',
           contract_id: id,
+          category: 'bill.electricity',
           title: 'Bolletta ottobre',
           issued_on: '2026-10-20',
           created_at: '2026-10-21T08:00:00Z',
@@ -288,6 +289,7 @@ describe('readers', () => {
       {
         id: 'd1',
         contractId: id,
+        group: 'bill',
         title: 'Bolletta ottobre',
         date: '2026-10-20',
         amountCents: 8735,

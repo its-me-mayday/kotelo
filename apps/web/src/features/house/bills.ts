@@ -1,8 +1,14 @@
 import { suggestContract, type Contract } from '@kotelo/home';
+import { categoryGroup } from '../today/labels';
+
+export type LinkedGroup = 'bill' | 'contract';
+
+export const linkableGroups: readonly string[] = ['bill', 'contract'];
 
 export interface Bill {
   readonly id: string;
   readonly contractId: string;
+  readonly group: LinkedGroup;
   readonly title: string;
   readonly date: string;
   readonly amountCents: number | null;
@@ -11,6 +17,7 @@ export interface Bill {
 export interface BillDocumentRow {
   readonly id: string;
   readonly contract_id: string | null;
+  readonly category: string;
   readonly title: string;
   readonly issued_on: string | null;
   readonly created_at: string;
@@ -34,6 +41,7 @@ export const toBills = (
             {
               id: document.id,
               contractId: document.contract_id,
+              group: categoryGroup(document.category) === 'contract' ? 'contract' : 'bill',
               title: document.title,
               date: document.issued_on ?? document.created_at.slice(0, 10),
               amountCents:
@@ -49,6 +57,9 @@ export const billsOf = (contractId: string, bills: readonly Bill[]): Bill[] =>
 
 export const billsTotal = (bills: readonly Bill[]): number =>
   bills.reduce((total, bill) => total + (bill.amountCents ?? 0), 0);
+
+export const inGroup = (group: LinkedGroup, bills: readonly Bill[]): Bill[] =>
+  bills.filter((bill) => bill.group === group);
 
 export interface UnlinkedBill {
   readonly id: string;
@@ -87,6 +98,9 @@ export const proposeLinks = (
   bills: readonly UnlinkedBill[],
 ): LinkProposal[] =>
   bills.flatMap((bill): LinkProposal[] => {
-    const contract = suggestContract(contracts, bill.clue, anyTime);
+    const isContractFile = contracts.some(
+      (item) => item.documentId === bill.id || item.terminationDocumentId === bill.id,
+    );
+    const contract = isContractFile ? null : suggestContract(contracts, bill.clue, anyTime);
     return contract === null ? [] : [{ bill, contractId: contract.id }];
   });

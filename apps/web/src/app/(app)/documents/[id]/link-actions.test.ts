@@ -16,7 +16,7 @@ const state = vi.hoisted((): State => ({
 
 vi.mock('../../../../adapters/supabase/readers', () => ({
   loadViewer: () => Promise.resolve({ membership: state.membership }),
-  loadContracts: () => Promise.resolve([{ id: 'c-luce' }]),
+  loadContracts: () => Promise.resolve([{ id: 'c-luce', documentId: 'own' }]),
   loadDocument: (id: string) => Promise.resolve(state.documents[id] ?? null),
 }));
 
@@ -53,14 +53,16 @@ describe('linkBills', () => {
       a: { ownerId: 'm-luca', visibility: 'family', category: 'bill.electricity' },
       b: { ownerId: 'm-luca', visibility: 'family', category: 'identity' },
       c: { ownerId: 'm-other', visibility: 'private', category: 'bill' },
+      d: { ownerId: 'm-luca', visibility: 'family', category: 'contract.addendum' },
+      own: { ownerId: 'm-luca', visibility: 'family', category: 'contract.supply' },
     };
     state.linked.length = 0;
     state.revalidated.length = 0;
   });
 
-  it('links the bills the viewer may edit, and only bills', async () => {
-    await linkBills(form('c-luce', ['a', 'b', 'c', 'gone']));
-    expect(state.linked).toEqual(['a>c-luce']);
+  it('links the bills and contract documents the viewer may edit, and nothing else', async () => {
+    await linkBills(form('c-luce', ['a', 'b', 'c', 'd', 'own', 'gone']));
+    expect(state.linked).toEqual(['a>c-luce', 'd>c-luce']);
     expect(state.revalidated).toEqual(['/documents/[id]']);
   });
 
