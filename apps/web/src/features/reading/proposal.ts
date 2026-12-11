@@ -30,17 +30,30 @@ export const readableKind = (
     : { ok: true, kind: 'image' };
 };
 
-const answerExample = JSON.stringify({
-  title: 'Electricity bill November 2026',
-  category: 'bill',
-  subject: null,
-  sensitive: false,
-  issued_on: '2026-11-05',
-  expires_on: null,
-  payment: { title: 'Pay the electricity bill', amount_cents: 8735, due_on: '2026-12-20' },
-  summary: 'Electricity bill for November.',
-  confidence: 'high',
-});
+const answerExamples: Readonly<Record<Locale, string>> = {
+  en: JSON.stringify({
+    title: 'Electricity bill November 2026',
+    category: 'bill',
+    subject: null,
+    sensitive: false,
+    issued_on: '2026-11-05',
+    expires_on: null,
+    payment: { title: 'Pay the electricity bill', amount_cents: 8735, due_on: '2026-12-20' },
+    summary: 'Electricity bill for November.',
+    confidence: 'high',
+  }),
+  it: JSON.stringify({
+    title: 'Bolletta luce novembre 2026',
+    category: 'bill',
+    subject: null,
+    sensitive: false,
+    issued_on: '2026-11-05',
+    expires_on: null,
+    payment: { title: 'Pagare la bolletta della luce', amount_cents: 8735, due_on: '2026-12-20' },
+    summary: 'Bolletta della luce di novembre.',
+    confidence: 'high',
+  }),
+};
 
 const languages: Readonly<Record<Locale, string>> = { en: 'English', it: 'Italian' };
 
@@ -60,7 +73,8 @@ export const readingInstructions = (locale: Locale): string =>
     'confidence: how sure you are about the category.',
     '',
     'Reply with one json object and nothing else, shaped like this example:',
-    answerExample,
+    answerExamples[locale],
+    `Write title, payment title and summary in ${languages[locale]}, even when the document is in another language.`,
   ].join('\n');
 
 export const readingRequest = (members: readonly FamilyMember[], today: string): string =>
