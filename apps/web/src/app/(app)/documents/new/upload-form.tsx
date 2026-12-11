@@ -332,7 +332,9 @@ export function UploadForm({
         ? null
         : deadlineFromContract(
             fields,
-            `${labels.contract.kinds[fields.kind]} · ${fields.provider}`,
+            [labels.contract.kinds[fields.kind], fields.provider]
+              .filter((part) => part !== '')
+              .join(' · '),
           );
     if (fromContract !== null) {
       setWithDeadline(true);
