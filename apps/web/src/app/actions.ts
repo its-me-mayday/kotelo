@@ -2,6 +2,7 @@
 
 import { redirect } from 'next/navigation';
 import { supabaseServerClient } from '../adapters/supabase/server-client';
+import { safeNext } from '../features/auth/signup-draft';
 
 export interface SignInState {
   readonly failed: boolean;
@@ -19,7 +20,7 @@ export async function signIn(_previous: SignInState, form: FormData): Promise<Si
   if (error !== null) {
     return { failed: true, email };
   }
-  redirect('/');
+  redirect(safeNext(form.get('next')));
 }
 
 export async function signOut(): Promise<void> {

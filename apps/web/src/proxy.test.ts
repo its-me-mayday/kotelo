@@ -65,4 +65,24 @@ describe('proxy', () => {
     expect(response.headers.get('location')).toBeNull();
     expect(response.cookies.get('sb-token')?.value).toBe('renewed');
   });
+
+  it('lets anonymous visitors register and confirm their email', async () => {
+    expect((await proxy(request('/signup'))).headers.get('location')).toBeNull();
+    expect((await proxy(request('/auth/callback?code=x'))).headers.get('location')).toBeNull();
+  });
+
+  it('sends signed in users away from the registration page but not from the callback', async () => {
+    state.user = { id: 'u1' };
+    expect((await proxy(request('/signup'))).headers.get('location')).toBe(
+      'http://localhost:3100/',
+    );
+    expect((await proxy(request('/auth/callback?code=x'))).headers.get('location')).toBeNull();
+  });
+
+  it('brings people back to their invitation after signing in', async () => {
+    const path = `/invite/${'a'.repeat(64)}`;
+    expect((await proxy(request(path))).headers.get('location')).toBe(
+      `http://localhost:3100/login?next=${encodeURIComponent(path)}`,
+    );
+  });
 });

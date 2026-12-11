@@ -27,7 +27,7 @@ const fieldClass =
 const iconClass =
   'pointer-events-none absolute top-1/2 left-4 size-4.5 -translate-y-1/2 text-muted transition peer-focus:text-accent';
 
-export function LoginForm({ labels }: { labels: Labels }) {
+export function LoginForm({ labels, next }: { labels: Labels; next: string }) {
   const [state, action, pending] = useActionState(signIn, initialState);
   const [focus, setFocus] = useState<LoginField>(null);
   const [revealed, setRevealed] = useState(false);
@@ -77,6 +77,7 @@ export function LoginForm({ labels }: { labels: Labels }) {
         style={{ '--i': 1 }}
       >
         <h1 className="font-display text-xl font-normal">{labels.title}</h1>
+        <input type="hidden" name="next" value={next} />
 
         <label className="block">
           <span className="mb-1.5 block text-xs font-medium text-muted">{labels.email}</span>

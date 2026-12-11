@@ -1,13 +1,21 @@
+import Link from 'next/link';
+import { safeNext } from '../../features/auth/signup-draft';
 import { requestTranslator } from '../../i18n/server';
 import { LoginForm } from './login-form';
 
-export default async function LoginPage() {
-  const { t } = await requestTranslator();
+export default async function LoginPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ next?: string }>;
+}) {
+  const [{ next }, { t }] = await Promise.all([searchParams, requestTranslator()]);
+  const target = safeNext(next);
   const isLocal = process.env.NODE_ENV !== 'production';
   return (
     <main className="grid min-h-dvh place-items-center px-6 py-10">
       <div className="w-full max-w-sm">
         <LoginForm
+          next={target}
           labels={{
             title: t('login.title'),
             email: t('login.email'),
@@ -30,6 +38,14 @@ export default async function LoginPage() {
         />
         <p className="animate-rise mt-5 text-center text-xs text-muted" style={{ '--i': 3 }}>
           {t('login.subtitle')}
+        </p>
+        <p className="animate-rise mt-3 text-center text-sm" style={{ '--i': 4 }}>
+          <Link
+            href={target === '/' ? '/signup' : `/signup?next=${encodeURIComponent(target)}`}
+            className="text-accent hover:underline"
+          >
+            {t('login.signup')}
+          </Link>
         </p>
         {isLocal && (
           <p className="animate-rise mt-2 text-center text-xs text-muted" style={{ '--i': 4 }}>

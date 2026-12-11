@@ -56,6 +56,19 @@ describe('signIn', () => {
     expect(state.redirects).toEqual(['/']);
   });
 
+  it('returns to the invitation the person came from, and only to that', async () => {
+    const token = 'a'.repeat(64);
+    await signIn(
+      { failed: false, email: '' },
+      form({ email: 'a@b.c', password: 'x', next: `/invite/${token}` }),
+    );
+    await signIn(
+      { failed: false, email: '' },
+      form({ email: 'a@b.c', password: 'x', next: 'https://evil.example' }),
+    );
+    expect(state.redirects).toEqual([`/invite/${token}`, '/']);
+  });
+
   it('reports a failure without revealing the reason', async () => {
     state.signInError = { message: 'Invalid login credentials' };
 
