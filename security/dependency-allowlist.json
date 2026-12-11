@@ -1,0 +1,16 @@
+[
+  {
+    "name": "typescript",
+    "reason": "language compiler; also parses sources for the repository checks"
+  },
+  { "name": "vitest", "reason": "test runner for every package" },
+  {
+    "name": "@vitest/coverage-v8",
+    "reason": "coverage with blocking thresholds, uses the native V8 engine"
+  },
+  { "name": "eslint", "reason": "linting for every package" },
+  { "name": "@eslint/js", "reason": "eslint recommended rule set" },
+  { "name": "typescript-eslint", "reason": "type-aware lint rules for TypeScript" },
+  { "name": "prettier", "reason": "formatting, zero runtime dependencies" },
+  { "name": "@types/node", "reason": "Node.js type definitions for repository tooling" }
+]
