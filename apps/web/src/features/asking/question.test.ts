@@ -169,6 +169,78 @@ describe('familySnapshot', () => {
     expect(text).toContain('- 2026-12-11 Oggi | due today');
   });
 
+  it('lists what the family knows with its trust and source, apart from what contracts already say', () => {
+    const base = {
+      subjectId: null,
+      documentId: null,
+      text: null,
+      number: null,
+      unit: null,
+      validFrom: null,
+      validTo: null,
+      version: 1,
+      supersedes: null,
+      extractedAt: '2026-12-01T00:00:00Z',
+    };
+    const text = familySnapshot({
+      ...facts,
+      facts: [
+        {
+          ...base,
+          id: 'f1',
+          module: 'work',
+          kind: 'payslip.net_monthly',
+          number: 1850,
+          unit: 'EUR',
+          subjectId: 'm1',
+          documentId: 'd9',
+          status: 'documented',
+        },
+        {
+          ...base,
+          id: 'f2',
+          module: 'work',
+          kind: 'work.employer',
+          text: 'Acme',
+          validTo: '2026-06-30',
+          status: 'declared',
+        },
+        {
+          ...base,
+          id: 'f3',
+          module: 'home',
+          kind: 'contract.provider',
+          text: 'Hidden',
+          status: 'documented',
+        },
+        {
+          ...base,
+          id: 'f4',
+          module: 'work',
+          kind: 'work.contract_type',
+          text: 'old',
+          status: 'inferred',
+        },
+        {
+          ...base,
+          id: 'f5',
+          module: 'work',
+          kind: 'work.contract_type',
+          text: 'permanent',
+          version: 2,
+          supersedes: 'f4',
+          status: 'unverified',
+        },
+      ],
+    });
+    expect(text).toContain('- payslip.net_monthly | 1850 EUR | about Luca | documented | [d9]');
+    expect(text).toContain('- work.employer | Acme | until 2026-06-30 | declared | expired');
+    expect(text).toContain('- work.contract_type | permanent | unverified');
+    expect(text).not.toContain('Hidden');
+    expect(text).not.toContain('| old');
+    expect(snapshot).toContain('Knowledge:');
+  });
+
   it('describes homes, contracts, deadlines and documents in plain lines', () => {
     expect(snapshot).toContain('Today: 2026-12-11. Asking: Luca.');
     expect(snapshot).toContain('- Casa | Via delle Mimose 4, Milano | primary home');

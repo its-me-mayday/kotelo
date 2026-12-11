@@ -5,6 +5,7 @@ import {
   loadContracts,
   loadDeadlines,
   loadDocuments,
+  loadFacts,
   loadGuardianships,
   loadHomes,
   loadMembers,
@@ -40,7 +41,7 @@ export async function askOiva(form: FormData): Promise<AskOutcome> {
   if (viewer === null || membership === null) {
     return { ok: false, reason: 'forbidden' };
   }
-  const [members, relations, guardianships, homes, contracts, deadlines, documents, locale] =
+  const [members, relations, guardianships, homes, contracts, deadlines, documents, facts, locale] =
     await Promise.all([
       loadMembers(),
       loadRelations(),
@@ -49,6 +50,7 @@ export async function askOiva(form: FormData): Promise<AskOutcome> {
       loadContracts(),
       loadDeadlines(),
       loadDocuments(),
+      loadFacts(),
       requestLocale(),
     ]);
   const snapshot = familySnapshot({
@@ -62,6 +64,7 @@ export async function askOiva(form: FormData): Promise<AskOutcome> {
     contracts,
     deadlines,
     documents,
+    facts,
   });
   const titles = new Map(documents.map((document) => [document.id, document.title]));
   const { outcome, usage } = await answerQuestion({

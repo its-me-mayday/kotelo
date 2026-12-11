@@ -43,6 +43,7 @@ vi.mock('../../../adapters/supabase/readers', () => ({
     Promise.resolve([{ id: 'h1', name: 'Casa', address: 'Via delle Mimose 4', isPrimary: true }]),
   loadContracts: () => Promise.resolve([]),
   loadDeadlines: () => Promise.resolve([]),
+  loadFacts: () => Promise.resolve([]),
   loadDocuments: () =>
     Promise.resolve([
       {
