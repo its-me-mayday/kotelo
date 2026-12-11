@@ -79,6 +79,7 @@ describe('toDocumentSummary', () => {
         sensitive: true,
         expires_on: '2027-05-01',
         created_at: '2026-12-01T10:00:00Z',
+        subject_id: 'm-anna',
         subject: { display_name: 'Anna' },
       }),
     ).toEqual({
@@ -88,6 +89,7 @@ describe('toDocumentSummary', () => {
       visibility: 'personal',
       sensitive: true,
       expiresOn: '2027-05-01',
+      subjectId: 'm-anna',
       subjectName: 'Anna',
       createdAt: '2026-12-01T10:00:00Z',
     });

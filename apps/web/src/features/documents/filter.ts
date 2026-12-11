@@ -10,6 +10,7 @@ export interface DocumentSummary {
   readonly visibility: Visibility;
   readonly sensitive: boolean;
   readonly expiresOn: string | null;
+  readonly subjectId: string | null;
   readonly subjectName: string | null;
   readonly createdAt: string;
 }

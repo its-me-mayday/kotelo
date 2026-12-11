@@ -35,6 +35,7 @@ export interface DocumentRow {
   readonly sensitive: boolean;
   readonly expires_on: string | null;
   readonly created_at: string;
+  readonly subject_id?: string | null;
   readonly subject: { readonly display_name: string } | null;
 }
 
@@ -42,7 +43,7 @@ export const deadlineColumns =
   'id, title, due_on, recurrence, amount_cents, document_id, completed_at, auto_pay, repeat_until, documents(title)';
 
 export const documentColumns =
-  'id, title, category, visibility, sensitive, expires_on, created_at, subject:family_members!documents_subject_fkey(display_name)';
+  'id, title, category, visibility, sensitive, expires_on, created_at, subject_id, subject:family_members!documents_subject_fkey(display_name)';
 
 export const toDeadline = (row: DeadlineRow): Deadline => ({
   id: row.id,
@@ -64,6 +65,7 @@ export const toDocumentSummary = (row: DocumentRow): DocumentSummary => ({
   visibility: row.visibility,
   sensitive: row.sensitive,
   expiresOn: row.expires_on,
+  subjectId: row.subject_id ?? null,
   subjectName: row.subject?.display_name ?? null,
   createdAt: row.created_at,
 });

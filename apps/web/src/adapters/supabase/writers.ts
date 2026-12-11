@@ -1,5 +1,6 @@
 import type { Membership, StoredFile } from '../../features/documents/detail';
 import { objectPath, type DocumentDraft } from '../../features/documents/draft';
+import type { LinkRow, PersonInput } from '../../features/family/person-draft';
 import type { ContractDraft, TerminationDraft } from '../../features/house/contract-draft';
 import type { UsageRecord } from '../../features/reading/usage';
 import type { DeadlineDraft } from '../../features/today/deadline-draft';
@@ -211,4 +212,83 @@ export const terminateContract = async (
       .select('id')
       .single<{ id: string }>(),
   );
+};
+
+export const createPerson = async (
+  membership: Membership,
+  person: PersonInput,
+): Promise<WriteOutcome> => {
+  const supabase = await supabaseServerClient();
+  return insertedId(
+    supabase
+      .from('family_members')
+      .insert({
+        family_id: membership.familyId,
+        display_name: person.name,
+        birth_date: person.birthDate,
+      })
+      .select('id')
+      .single<{ id: string }>(),
+  );
+};
+
+export const updatePerson = async (id: string, person: PersonInput): Promise<WriteOutcome> => {
+  const supabase = await supabaseServerClient();
+  return insertedId(
+    supabase
+      .from('family_members')
+      .update({ display_name: person.name, birth_date: person.birthDate })
+      .eq('id', id)
+      .select('id')
+      .single<{ id: string }>(),
+  );
+};
+
+export type LinkOutcome =
+  { readonly ok: true } | { readonly ok: false; readonly reason: 'rejected' | 'database' };
+
+const checkViolation = '23514';
+
+export const addLink = async (membership: Membership, row: LinkRow): Promise<LinkOutcome> => {
+  const supabase = await supabaseServerClient();
+  const inserted =
+    row.table === 'relation'
+      ? await supabase.from('family_relations').insert({
+          family_id: membership.familyId,
+          from_id: row.relation.fromId,
+          to_id: row.relation.toId,
+          kind: row.relation.kind,
+        })
+      : await supabase.from('guardianships').insert({
+          family_id: membership.familyId,
+          guardian_id: row.guardianId,
+          ward_id: row.wardId,
+        });
+  if (inserted.error === null) {
+    return { ok: true };
+  }
+  return { ok: false, reason: inserted.error.code === checkViolation ? 'rejected' : 'database' };
+};
+
+export const removeLink = async (row: LinkRow): Promise<LinkOutcome> => {
+  const supabase = await supabaseServerClient();
+  const deleted =
+    row.table === 'relation'
+      ? await supabase
+          .from('family_relations')
+          .delete()
+          .match({
+            from_id: row.relation.fromId,
+            to_id: row.relation.toId,
+            kind: row.relation.kind,
+          })
+          .select('from_id')
+      : await supabase
+          .from('guardianships')
+          .delete()
+          .match({ guardian_id: row.guardianId, ward_id: row.wardId })
+          .select('guardian_id');
+  return deleted.error === null && deleted.data.length > 0
+    ? { ok: true }
+    : { ok: false, reason: 'database' };
 };

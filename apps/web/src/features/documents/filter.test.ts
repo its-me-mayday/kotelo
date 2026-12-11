@@ -12,6 +12,7 @@ const documentOf = (
   visibility,
   sensitive: false,
   expiresOn: null,
+  subjectId: null,
   subjectName: null,
   createdAt: '2026-12-01T10:00:00Z',
 });

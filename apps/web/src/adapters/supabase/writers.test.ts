@@ -7,6 +7,13 @@ const state = vi.hoisted(() => ({
   deletedRows: [{ id: 'd1' }] as { id: string }[],
 }));
 
+const rejection = (step: string) =>
+  Promise.resolve({
+    error: state.failures.has(step)
+      ? { message: step, code: state.failures.has('check') ? '23514' : '42501' }
+      : null,
+  });
+
 const outcome = (step: string) =>
   Promise.resolve({ error: state.failures.has(step) ? { message: step } : null });
 
@@ -16,7 +23,7 @@ vi.mock('./server-client', () => ({
       from: (table: string) => ({
         insert: (rows: unknown) => {
           state.calls.push(`${table}.insert ${JSON.stringify(rows)}`);
-          return Object.assign(outcome(`${table}.insert`), {
+          return Object.assign(rejection(`${table}.insert`), {
             select: () => ({
               single: () =>
                 Promise.resolve(
@@ -43,6 +50,16 @@ vi.mock('./server-client', () => ({
           },
         }),
         delete: () => ({
+          match: (columns: Record<string, string>) => {
+            state.calls.push(`${table}.match ${JSON.stringify(columns)}`);
+            return {
+              select: () =>
+                Promise.resolve({
+                  error: state.failures.has(`${table}.delete`) ? { message: 'x' } : null,
+                  data: state.deletedRows,
+                }),
+            };
+          },
           eq: (_column: string, value: string) => {
             state.calls.push(`${table}.delete ${value}`);
             const result = outcome(`${table}.delete`);
@@ -72,7 +89,11 @@ vi.mock('./server-client', () => ({
 }));
 
 const {
+  addLink,
   createContract,
+  createPerson,
+  removeLink,
+  updatePerson,
   createDeadline,
   createDocument,
   createHome,
@@ -310,5 +331,79 @@ describe('createContract and createHome', () => {
       ok: false,
       reason: 'database',
     });
+  });
+
+  it('adds a person without an account', async () => {
+    expect(await createPerson(membership, { name: 'Ludovica', birthDate: '2022-12-20' })).toEqual({
+      ok: true,
+      id: 'deadline-1',
+    });
+    expect(state.calls[0]).toBe(
+      'family_members.insert {"family_id":"fam","display_name":"Ludovica","birth_date":"2022-12-20"}',
+    );
+    state.failures.add('family_members.insert');
+    expect(await createPerson(membership, { name: 'x', birthDate: null })).toEqual({
+      ok: false,
+      reason: 'database',
+    });
+  });
+
+  it('corrects the name and birth date of a person', async () => {
+    expect(await updatePerson('m3', { name: 'Edoardo', birthDate: '2019-08-30' })).toEqual({
+      ok: true,
+      id: 'm3',
+    });
+    expect(state.calls[0]).toBe(
+      'family_members.update m3 {"display_name":"Edoardo","birth_date":"2019-08-30"}',
+    );
+    state.failures.add('family_members.update');
+    expect(await updatePerson('m3', { name: 'x', birthDate: null })).toEqual({
+      ok: false,
+      reason: 'database',
+    });
+  });
+
+  it('links people through relations and guardianships', async () => {
+    const relation = {
+      table: 'relation',
+      relation: { fromId: 'a', toId: 'b', kind: 'parent' },
+    } as const;
+    const guardianship = { table: 'guardianship', guardianId: 'a', wardId: 'b' } as const;
+    expect(await addLink(membership, relation)).toEqual({ ok: true });
+    expect(await addLink(membership, guardianship)).toEqual({ ok: true });
+    expect(state.calls).toEqual([
+      'family_relations.insert {"family_id":"fam","from_id":"a","to_id":"b","kind":"parent"}',
+      'guardianships.insert {"family_id":"fam","guardian_id":"a","ward_id":"b"}',
+    ]);
+  });
+
+  it('tells a rule violation from a failure', async () => {
+    const relation = {
+      table: 'relation',
+      relation: { fromId: 'a', toId: 'b', kind: 'parent' },
+    } as const;
+    state.failures.add('family_relations.insert');
+    expect(await addLink(membership, relation)).toEqual({ ok: false, reason: 'database' });
+    state.failures.add('check');
+    expect(await addLink(membership, relation)).toEqual({ ok: false, reason: 'rejected' });
+  });
+
+  it('removes a link and notices when nothing was removed', async () => {
+    const relation = {
+      table: 'relation',
+      relation: { fromId: 'a', toId: 'b', kind: 'partner' },
+    } as const;
+    const guardianship = { table: 'guardianship', guardianId: 'a', wardId: 'b' } as const;
+    expect(await removeLink(relation)).toEqual({ ok: true });
+    expect(await removeLink(guardianship)).toEqual({ ok: true });
+    expect(state.calls).toEqual([
+      'family_relations.match {"from_id":"a","to_id":"b","kind":"partner"}',
+      'guardianships.match {"guardian_id":"a","ward_id":"b"}',
+    ]);
+    state.deletedRows = [];
+    expect(await removeLink(relation)).toEqual({ ok: false, reason: 'database' });
+    state.deletedRows = [{ id: 'x' }];
+    state.failures.add('family_relations.delete');
+    expect(await removeLink(relation)).toEqual({ ok: false, reason: 'database' });
   });
 });
