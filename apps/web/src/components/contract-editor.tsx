@@ -53,7 +53,12 @@ export function ContractEditor({
     label: string,
     value: string,
     key: keyof ContractFields,
-    extra: { type?: string; inputMode?: 'decimal' | 'numeric'; className?: string } = {},
+    extra: {
+      type?: string;
+      inputMode?: 'decimal' | 'numeric';
+      className?: string;
+      required?: boolean;
+    } = {},
   ) => (
     <label className={`block text-xs text-muted ${extra.className ?? ''}`}>
       {label}
@@ -62,6 +67,7 @@ export function ContractEditor({
         type={extra.type ?? 'text'}
         inputMode={extra.inputMode}
         value={value}
+        required={extra.required}
         onChange={(event) => {
           set({ [key]: event.target.value });
         }}
@@ -104,6 +110,7 @@ export function ContractEditor({
         </label>
         {text('contractProvider', labels.provider, fields.provider, 'provider', {
           className: 'sm:col-span-2',
+          required: true,
         })}
         <label className="block text-xs text-muted sm:col-span-2">
           {labels.owner}
