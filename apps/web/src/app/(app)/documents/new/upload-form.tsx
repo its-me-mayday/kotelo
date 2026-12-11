@@ -167,6 +167,7 @@ function Field({
 export function UploadForm({
   viewerId,
   members,
+  kinships,
   homes,
   contracts,
   today,
@@ -175,6 +176,7 @@ export function UploadForm({
 }: {
   viewerId: string;
   members: readonly FamilyMember[];
+  kinships: Readonly<Record<string, string>>;
   homes: readonly Home[];
   contracts: readonly Contract[];
   today: string;
@@ -559,6 +561,9 @@ export function UploadForm({
                   </span>
                 )}
                 {member.displayName}
+                {(kinships[member.id] ?? '') !== '' && (
+                  <span className="text-xs font-normal opacity-70">{kinships[member.id]}</span>
+                )}
               </button>
             ))}
           </div>

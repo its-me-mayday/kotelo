@@ -3,11 +3,13 @@ import {
   loadContracts,
   loadHomes,
   loadMembers,
+  loadRelations,
   loadViewer,
 } from '../../../adapters/supabase/readers';
 import { ContractIcon } from '../../../components/contract-icon';
 import { PlusIcon } from '../../../components/icons';
 import { Oiva } from '../../../components/oiva';
+import { kinshipLabels } from '../../../features/family/labels';
 import { canContribute } from '../../../features/documents/detail';
 import {
   buildHousehold,
@@ -193,17 +195,24 @@ function House({
 }
 
 export default async function HousePage() {
-  const [viewer, homes, contracts, members, { t }, locale] = await Promise.all([
+  const [viewer, homes, contracts, members, relations, { t }, locale] = await Promise.all([
     loadViewer(),
     loadHomes(),
     loadContracts(),
     loadMembers(),
+    loadRelations(),
     requestTranslator(),
     requestLocale(),
   ]);
   const household = buildHousehold(homes, contracts, members, isoDateIn(new Date(), appTimeZone()));
   const membership = viewer?.membership ?? null;
   const contributor = membership !== null && canContribute(membership);
+  const kinships = kinshipLabels(
+    membership?.memberId ?? '',
+    members.map((member) => member.id),
+    relations,
+    t,
+  );
 
   return (
     <main className="space-y-10 pt-6">
@@ -248,6 +257,11 @@ export default async function HousePage() {
                       {person.name.charAt(0)}
                     </span>
                     <span className="font-medium">{person.name}</span>
+                    {(kinships[person.memberId] ?? '') !== '' && (
+                      <span className="rounded-full bg-paper px-2 py-0.5 text-xs text-accent">
+                        {kinships[person.memberId]}
+                      </span>
+                    )}
                   </span>
                   {person.monthlyCents > 0 && (
                     <span className="text-sm font-semibold tabular-nums">

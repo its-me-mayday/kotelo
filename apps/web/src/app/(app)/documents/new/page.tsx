@@ -3,8 +3,10 @@ import {
   loadContracts,
   loadHomes,
   loadMembers,
+  loadRelations,
   loadViewer,
 } from '../../../../adapters/supabase/readers';
+import { kinshipLabels } from '../../../../features/family/labels';
 import { isActive } from '../../../../features/house/contracts';
 import { isoDateIn } from '../../../../lib/format';
 import { contractEditorLabels } from '../../../../features/house/contract-labels';
@@ -27,9 +29,10 @@ const problems = [
 const failures = ['forbidden', 'database', 'storage', 'missing'] as const;
 
 export default async function NewDocumentPage() {
-  const [viewer, members, homes, contracts, { t }, locale] = await Promise.all([
+  const [viewer, members, relations, homes, contracts, { t }, locale] = await Promise.all([
     loadViewer(),
     loadMembers(),
+    loadRelations(),
     loadHomes(),
     loadContracts(),
     requestTranslator(),
@@ -50,6 +53,12 @@ export default async function NewDocumentPage() {
       <UploadForm
         viewerId={membership.memberId}
         members={members}
+        kinships={kinshipLabels(
+          membership.memberId,
+          members.map((member) => member.id),
+          relations,
+          t,
+        )}
         homes={homes}
         contracts={contracts.filter((contract) => isActive(contract, today))}
         today={today}
