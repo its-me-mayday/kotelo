@@ -11,7 +11,7 @@ export type ReadableKind = 'pdf' | 'image';
 
 export type ReadingRefusal = 'unsupported' | 'tooLarge';
 
-const readableImages = ['image/jpeg', 'image/png', 'image/webp'];
+const readableImages = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
 
 export const readableKind = (
   type: string,
@@ -30,6 +30,18 @@ export const readableKind = (
     : { ok: true, kind: 'image' };
 };
 
+const answerExample = JSON.stringify({
+  title: 'Electricity bill November 2026',
+  category: 'bill',
+  subject: null,
+  sensitive: false,
+  issued_on: '2026-11-05',
+  expires_on: null,
+  payment: { title: 'Pay the electricity bill', amount_cents: 8735, due_on: '2026-12-20' },
+  summary: 'Electricity bill for November.',
+  confidence: 'high',
+});
+
 const languages: Readonly<Record<Locale, string>> = { en: 'English', it: 'Italian' };
 
 export const readingInstructions = (locale: Locale): string =>
@@ -46,6 +58,9 @@ export const readingInstructions = (locale: Locale): string =>
     'payment: when the document asks for a payment by a date, the amount in euro cents, the due date and a short task title in the same language as the title; otherwise null.',
     `summary: one short sentence in ${languages[locale]} saying what the document is.`,
     'confidence: how sure you are about the category.',
+    '',
+    'Reply with one json object and nothing else, shaped like this example:',
+    answerExample,
   ].join('\n');
 
 export const readingRequest = (members: readonly FamilyMember[], today: string): string =>
@@ -56,47 +71,6 @@ export const readingRequest = (members: readonly FamilyMember[], today: string):
       : `Family members: ${members.map((member) => member.displayName).join(', ')}.`,
     'File this document.',
   ].join('\n');
-
-const nullable = (schema: Record<string, unknown>) => ({ anyOf: [schema, { type: 'null' }] });
-
-export const proposalSchema = (members: readonly FamilyMember[]): Record<string, unknown> => ({
-  type: 'object',
-  additionalProperties: false,
-  properties: {
-    title: { type: 'string' },
-    category: { type: 'string', enum: [...categoryGroups] },
-    subject:
-      members.length === 0
-        ? { type: 'null' }
-        : nullable({ type: 'string', enum: members.map((member) => member.displayName) }),
-    sensitive: { type: 'boolean' },
-    issued_on: nullable({ type: 'string', format: 'date' }),
-    expires_on: nullable({ type: 'string', format: 'date' }),
-    payment: nullable({
-      type: 'object',
-      additionalProperties: false,
-      properties: {
-        title: { type: 'string' },
-        amount_cents: { type: 'integer' },
-        due_on: { type: 'string', format: 'date' },
-      },
-      required: ['title', 'amount_cents', 'due_on'],
-    }),
-    summary: { type: 'string' },
-    confidence: { type: 'string', enum: ['low', 'medium', 'high'] },
-  },
-  required: [
-    'title',
-    'category',
-    'subject',
-    'sensitive',
-    'issued_on',
-    'expires_on',
-    'payment',
-    'summary',
-    'confidence',
-  ],
-});
 
 export interface PaymentProposal {
   readonly title: string;
