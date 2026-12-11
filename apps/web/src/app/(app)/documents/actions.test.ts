@@ -16,6 +16,8 @@ const state = vi.hoisted(() => {
     deadlines: [] as unknown[],
     contracts: [] as unknown[],
     contractOutcome: initial(),
+    facts: [] as unknown[],
+    factOutcome: initial(),
     terminations: [] as unknown[],
     readings: [] as unknown[],
     usage: null as Record<string, unknown> | null,
@@ -71,6 +73,10 @@ vi.mock('../../../adapters/supabase/writers', () => ({
   createContract: (_membership: Membership, documentId: string, contract: unknown) => {
     state.contracts.push({ documentId, contract });
     return Promise.resolve(state.contractOutcome);
+  },
+  recordFact: (_membership: Membership, fact: unknown) => {
+    state.facts.push(fact);
+    return Promise.resolve(state.factOutcome);
   },
   terminateContract: (documentId: string, termination: unknown) => {
     state.terminations.push({ documentId, termination });
@@ -134,6 +140,28 @@ describe('uploadDocument', () => {
     expect(state.contracts).toMatchObject([
       { documentId: 'new-doc', contract: { provider: 'FibraCasa', homeId: 'h-main' } },
     ]);
+  });
+
+  it('publishes what the contract says as facts of the document', async () => {
+    state.facts.length = 0;
+    await saveDocument(uploadForm(contractFields));
+    expect(state.facts).toContainEqual(
+      expect.objectContaining({
+        module: 'home',
+        kind: 'contract.provider',
+        text: 'FibraCasa',
+        documentId: 'new-doc',
+        status: 'documented',
+      }),
+    );
+  });
+
+  it('removes the document again when its facts cannot be recorded', async () => {
+    state.factOutcome = { ok: false, reason: 'database' };
+    state.deleted.length = 0;
+    expect(await saveDocument(uploadForm(contractFields))).toMatchObject({ ok: false });
+    expect(state.deleted).toEqual(['new-doc']);
+    state.factOutcome = { ok: true, id: 'new-doc' };
   });
 
   it('closes the contract a termination letter refers to', async () => {

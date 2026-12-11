@@ -14,8 +14,10 @@ import {
   createDeadline,
   createDocument,
   deleteDocument,
+  recordFact,
   recordUsage,
   terminateContract,
+  type WriteOutcome,
 } from '../../../adapters/supabase/writers';
 import {
   canContribute,
@@ -30,7 +32,8 @@ import {
   type DraftErrors,
   type DraftProblem,
 } from '../../../features/documents/draft';
-import { readContractForm, readTerminationForm } from '@kotelo/home';
+import type { ContractDraft } from '@kotelo/home';
+import { contractFacts, readContractForm, readTerminationForm } from '@kotelo/home';
 import { readDeadlineForm } from '../../../features/today/deadline-draft';
 import { appTimeZone, requestLocale } from '../../../i18n/server';
 import { isoDateIn } from '../../../lib/format';
@@ -113,6 +116,9 @@ export async function saveDocument(form: FormData): Promise<SaveOutcome> {
   const extras = [
     deadline === null ? null : () => createDeadline(membership, created.id, deadline),
     contract === null ? null : () => createContract(membership, created.id, contract),
+    contract === null
+      ? null
+      : () => recordContractFacts(membership, created.id, result.draft.subjectId, contract),
     termination === null ? null : () => terminateContract(created.id, termination),
   ];
   for (const extra of extras) {
@@ -129,6 +135,21 @@ export async function saveDocument(form: FormData): Promise<SaveOutcome> {
   }
   return { ok: true, id: created.id };
 }
+
+const recordContractFacts = async (
+  membership: Membership,
+  documentId: string,
+  subjectId: string | null,
+  contract: ContractDraft,
+): Promise<WriteOutcome> => {
+  for (const item of contractFacts(contract, { documentId, subjectId })) {
+    const recorded = await recordFact(membership, item);
+    if (!recorded.ok) {
+      return recorded;
+    }
+  }
+  return { ok: true, id: documentId };
+};
 
 export async function uploadDocument(_previous: UploadState, form: FormData): Promise<UploadState> {
   const saved = await saveDocument(form);

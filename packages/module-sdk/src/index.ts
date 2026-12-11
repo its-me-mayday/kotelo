@@ -26,3 +26,4 @@ export {
   type Recurrence,
   type Result,
 } from '@kotelo/domain';
+export { fact, factStatuses, type FactDraft, type FactStatus } from './facts';

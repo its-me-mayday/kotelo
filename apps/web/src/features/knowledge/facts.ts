@@ -1,6 +1,6 @@
-export const factStatuses = ['documented', 'declared', 'inferred', 'unverified'] as const;
+import type { FactDraft, FactStatus } from '@kotelo/module-sdk';
 
-export type FactStatus = (typeof factStatuses)[number];
+export type { FactStatus };
 
 export interface Fact {
   readonly id: string;
@@ -19,18 +19,7 @@ export interface Fact {
   readonly extractedAt: string;
 }
 
-export interface FactInput {
-  readonly subjectId: string | null;
-  readonly documentId: string | null;
-  readonly module: string;
-  readonly kind: string;
-  readonly text: string | null;
-  readonly number: number | null;
-  readonly unit: string | null;
-  readonly validFrom: string | null;
-  readonly validTo: string | null;
-  readonly status: FactStatus;
-}
+export type FactInput = FactDraft;
 
 export const currentFacts = (facts: readonly Fact[]): Fact[] => {
   const replaced = new Set(
