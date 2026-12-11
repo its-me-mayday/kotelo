@@ -4,6 +4,14 @@ import type { Visibility } from '../documents/filter';
 import { categoryGroups, type CategoryGroup } from '../today/labels';
 import type { Locale } from '../../i18n/i18n';
 import { normalize } from '../../lib/search';
+import {
+  contractKinds,
+  frequencies,
+  isContractKind,
+  isFrequency,
+  type ContractKind,
+  type Frequency,
+} from '../house/contracts';
 
 export const maxReadableImageBytes = 5 * 1024 * 1024;
 
@@ -39,6 +47,7 @@ const answerExamples: Readonly<Record<Locale, string>> = {
     issued_on: '2026-11-05',
     expires_on: null,
     payment: { title: 'Pay the electricity bill', amount_cents: 8735, due_on: '2026-12-20' },
+    contract: null,
     summary: 'Electricity bill for November.',
     confidence: 'high',
   }),
@@ -50,8 +59,36 @@ const answerExamples: Readonly<Record<Locale, string>> = {
     issued_on: '2026-11-05',
     expires_on: null,
     payment: { title: 'Pagare la bolletta della luce', amount_cents: 8735, due_on: '2026-12-20' },
+    contract: null,
     summary: 'Bolletta della luce di novembre.',
     confidence: 'high',
+  }),
+};
+
+const contractExamples: Readonly<Record<Locale, string>> = {
+  en: JSON.stringify({
+    kind: 'internet',
+    provider: 'FibraCasa',
+    reference: '7781203',
+    address: 'Via dei Mille 12, Milano',
+    starts_on: '2025-06-10',
+    ends_on: '2027-06-10',
+    auto_renew: true,
+    notice_days: 30,
+    installment: { amount_cents: 2990, frequency: 'monthly', count: 24, next_due_on: '2026-12-16' },
+    highlights: ['24 month lock-in', 'Early exit fee of 49 euro'],
+  }),
+  it: JSON.stringify({
+    kind: 'internet',
+    provider: 'FibraCasa',
+    reference: '7781203',
+    address: 'Via dei Mille 12, Milano',
+    starts_on: '2025-06-10',
+    ends_on: '2027-06-10',
+    auto_renew: true,
+    notice_days: 30,
+    installment: { amount_cents: 2990, frequency: 'monthly', count: 24, next_due_on: '2026-12-16' },
+    highlights: ['Vincolo di 24 mesi', 'Penale di 49 euro se si recede prima'],
   }),
 };
 
@@ -69,12 +106,20 @@ export const readingInstructions = (locale: Locale): string =>
     'sensitive: true for health data and identity documents, otherwise false.',
     'issued_on and expires_on: dates printed on the document, or null. expires_on is when the document stops being valid, never a payment date.',
     'payment: when the document asks for a payment by a date, the amount in euro cents, the due date and a short task title in the same language as the title; otherwise null.',
+    `contract: when the document is a contract or a subscription (energy, gas, water, internet, phone, waste, mortgage, rent, condominium, insurance, gym, streaming and so on), describe it; otherwise null.`,
+    `  kind: one of ${contractKinds.join(', ')}. mobile is a personal phone line, internet is the home connection.`,
+    '  provider: the company. reference: contract or customer number, or the POD or PDR code, or null.',
+    '  address: the supply or property address printed on it, or null.',
+    '  starts_on and ends_on: when it starts and ends, or null. auto_renew: whether it renews by itself. notice_days: days of notice needed to cancel, or null.',
+    `  installment: the regular payment, or null: amount_cents in euro cents, frequency one of ${frequencies.join(', ')}, count of installments or null, next_due_on the next due date after today or null.`,
+    `  highlights: up to 5 short sentences in ${languages[locale]} with what matters most: price and how it changes, lock-in, penalties, notice, what is included.`,
+    `  A contract looks like this: ${contractExamples[locale]}`,
     `summary: one short sentence in ${languages[locale]} saying what the document is.`,
     'confidence: how sure you are about the category.',
     '',
     'Reply with one json object and nothing else, shaped like this example:',
     answerExamples[locale],
-    `Write title, payment title and summary in ${languages[locale]}, even when the document is in another language.`,
+    `Write title, payment title, highlights and summary in ${languages[locale]}, even when the document is in another language.`,
   ].join('\n');
 
 export const readingRequest = (members: readonly FamilyMember[], today: string): string =>
@@ -92,6 +137,26 @@ export interface PaymentProposal {
   readonly dueOn: string;
 }
 
+export interface InstallmentProposal {
+  readonly amountCents: number;
+  readonly frequency: Frequency;
+  readonly count: number | null;
+  readonly nextDueOn: string | null;
+}
+
+export interface ContractProposal {
+  readonly kind: ContractKind;
+  readonly provider: string;
+  readonly reference: string | null;
+  readonly address: string | null;
+  readonly startsOn: string | null;
+  readonly endsOn: string | null;
+  readonly autoRenew: boolean;
+  readonly noticeDays: number | null;
+  readonly installment: InstallmentProposal | null;
+  readonly highlights: readonly string[];
+}
+
 export interface Proposal {
   readonly title: string;
   readonly category: CategoryGroup;
@@ -101,6 +166,7 @@ export interface Proposal {
   readonly issuedOn: string | null;
   readonly expiresOn: string | null;
   readonly payment: PaymentProposal | null;
+  readonly contract: ContractProposal | null;
   readonly summary: string;
   readonly confidence: 'low' | 'medium' | 'high';
 }
@@ -143,6 +209,58 @@ const readPayment = (value: unknown): PaymentProposal | null => {
     : null;
 };
 
+const whole = (value: unknown, min: number, max: number): number | null =>
+  typeof value === 'number' && Number.isSafeInteger(value) && value >= min && value <= max
+    ? value
+    : null;
+
+const optionalText = (value: unknown, limit: number): string | null => {
+  const found = text(value, limit);
+  return found === '' ? null : found;
+};
+
+const readInstallment = (value: unknown): InstallmentProposal | null => {
+  if (!isRecord(value) || !isFrequency(value.frequency)) {
+    return null;
+  }
+  const amountCents = whole(value.amount_cents, 0, Number.MAX_SAFE_INTEGER);
+  return amountCents === null
+    ? null
+    : {
+        amountCents,
+        frequency: value.frequency,
+        count: whole(value.count, 1, 600),
+        nextDueOn: isoDate(value.next_due_on),
+      };
+};
+
+const readContract = (value: unknown): ContractProposal | null => {
+  if (!isRecord(value) || !isContractKind(value.kind)) {
+    return null;
+  }
+  const provider = text(value.provider, 120);
+  if (provider === '') {
+    return null;
+  }
+  const startsOn = isoDate(value.starts_on);
+  const endsOn = isoDate(value.ends_on);
+  return {
+    kind: value.kind,
+    provider,
+    reference: optionalText(value.reference, 80),
+    address: optionalText(value.address, 200),
+    startsOn,
+    endsOn: endsOn !== null && startsOn !== null && endsOn < startsOn ? null : endsOn,
+    autoRenew: value.auto_renew === true,
+    noticeDays: whole(value.notice_days, 0, 730),
+    installment: readInstallment(value.installment),
+    highlights: (Array.isArray(value.highlights) ? (value.highlights as unknown[]) : [])
+      .map((item) => text(item, 240))
+      .filter((item) => item !== '')
+      .slice(0, 5),
+  };
+};
+
 export const parseProposal = (raw: unknown, members: readonly FamilyMember[]): Proposal | null => {
   if (!isRecord(raw)) {
     return null;
@@ -171,6 +289,7 @@ export const parseProposal = (raw: unknown, members: readonly FamilyMember[]): P
     issuedOn,
     expiresOn: expiresOn !== null && issuedOn !== null && expiresOn < issuedOn ? null : expiresOn,
     payment: readPayment(raw.payment),
+    contract: readContract(raw.contract),
     summary: text(raw.summary, 300),
     confidence,
   };

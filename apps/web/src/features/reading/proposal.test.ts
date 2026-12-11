@@ -67,6 +67,7 @@ describe('parseProposal', () => {
       issuedOn: '2026-11-05',
       expiresOn: null,
       payment: { title: 'Pagare la bolletta luce', amountCents: 8735, dueOn: '2026-12-20' },
+      contract: null,
       summary: 'Bolletta Enel di novembre.',
       confidence: 'high',
     });
@@ -127,5 +128,96 @@ describe('parseProposal', () => {
     expect(parseProposal({ ...answer, title: '  ' }, members)).toBeNull();
     expect(parseProposal({ ...answer, category: 'weapons' }, members)).toBeNull();
     expect(parseProposal({ ...answer, payment: 'no' }, members)?.payment).toBeNull();
+  });
+});
+
+describe('contracts', () => {
+  const contract = {
+    kind: 'internet',
+    provider: ' FibraCasa ',
+    reference: '7781203',
+    address: 'Via dei Mille 12, Milano',
+    starts_on: '2025-06-10',
+    ends_on: '2027-06-10',
+    auto_renew: true,
+    notice_days: 30,
+    installment: { amount_cents: 2990, frequency: 'monthly', count: 24, next_due_on: '2026-12-16' },
+    highlights: ['Vincolo di 24 mesi', '', 7, 'a', 'b', 'c', 'd'],
+  };
+
+  it('describes the contract and its installments', () => {
+    expect(parseProposal({ ...answer, contract }, members)?.contract).toEqual({
+      kind: 'internet',
+      provider: 'FibraCasa',
+      reference: '7781203',
+      address: 'Via dei Mille 12, Milano',
+      startsOn: '2025-06-10',
+      endsOn: '2027-06-10',
+      autoRenew: true,
+      noticeDays: 30,
+      installment: { amountCents: 2990, frequency: 'monthly', count: 24, nextDueOn: '2026-12-16' },
+      highlights: ['Vincolo di 24 mesi', 'a', 'b', 'c', 'd'],
+    });
+  });
+
+  it('keeps what is valid and drops the rest', () => {
+    const parsed = parseProposal(
+      {
+        ...answer,
+        contract: {
+          ...contract,
+          reference: ' ',
+          address: null,
+          ends_on: '2020-01-01',
+          auto_renew: 'yes',
+          notice_days: 9999,
+          installment: { amount_cents: 2990, frequency: 'monthly', count: 0, next_due_on: 'soon' },
+          highlights: 'none',
+        },
+      },
+      members,
+    )?.contract;
+    expect(parsed).toMatchObject({
+      reference: null,
+      address: null,
+      endsOn: null,
+      autoRenew: false,
+      noticeDays: null,
+      installment: { count: null, nextDueOn: null },
+      highlights: [],
+    });
+  });
+
+  it('ignores contracts without a known kind, a provider or a valid payment', () => {
+    expect(
+      parseProposal({ ...answer, contract: { ...contract, kind: 'boat' } }, members)?.contract,
+    ).toBeNull();
+    expect(
+      parseProposal({ ...answer, contract: { ...contract, provider: '' } }, members)?.contract,
+    ).toBeNull();
+    expect(parseProposal({ ...answer, contract: 'yes' }, members)?.contract).toBeNull();
+    expect(
+      parseProposal(
+        {
+          ...answer,
+          contract: { ...contract, installment: { amount_cents: -1, frequency: 'monthly' } },
+        },
+        members,
+      )?.contract?.installment,
+    ).toBeNull();
+    expect(
+      parseProposal(
+        {
+          ...answer,
+          contract: { ...contract, installment: { amount_cents: 1, frequency: 'daily' } },
+        },
+        members,
+      )?.contract?.installment,
+    ).toBeNull();
+  });
+
+  it('explains contracts in the prompt', () => {
+    expect(readingInstructions('it')).toContain('"highlights":["Vincolo di 24 mesi"');
+    expect(readingInstructions('en')).toContain('mobile is a personal phone line');
   });
 });
