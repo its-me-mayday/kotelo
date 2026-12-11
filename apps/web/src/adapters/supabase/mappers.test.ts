@@ -5,6 +5,7 @@ import {
   toDocumentSummary,
   toFamilyMember,
   toGuardianship,
+  toFact,
   toRelation,
 } from './mappers';
 
@@ -192,5 +193,64 @@ describe('toFamilyMember', () => {
     expect(toFamilyMember({ id: 'm3', display_name: 'Edoardo', user_id: null }).hasAccount).toBe(
       false,
     );
+  });
+});
+
+describe('toFact', () => {
+  it('reads numeric strings and keeps the provenance', () => {
+    expect(
+      toFact({
+        id: 'f1',
+        subject_id: 'm1',
+        document_id: 'd1',
+        module: 'home',
+        kind: 'contract.monthly_cost',
+        value_text: null,
+        value_number: '87.35',
+        unit: 'EUR',
+        valid_from: null,
+        valid_to: '2027-01-01',
+        status: 'documented',
+        version: 2,
+        supersedes: 'f0',
+        extracted_at: '2026-12-12T09:00:00Z',
+      }),
+    ).toEqual({
+      id: 'f1',
+      subjectId: 'm1',
+      documentId: 'd1',
+      module: 'home',
+      kind: 'contract.monthly_cost',
+      text: null,
+      number: 87.35,
+      unit: 'EUR',
+      validFrom: null,
+      validTo: '2027-01-01',
+      status: 'documented',
+      version: 2,
+      supersedes: 'f0',
+      extractedAt: '2026-12-12T09:00:00Z',
+    });
+  });
+
+  it('keeps text values', () => {
+    expect(
+      toFact({
+        id: 'f2',
+        subject_id: null,
+        document_id: null,
+        module: 'work',
+        kind: 'work.employer',
+        value_text: 'Acme',
+        value_number: null,
+        unit: null,
+        valid_from: null,
+        valid_to: null,
+        status: 'declared',
+        version: 1,
+        supersedes: null,
+        extracted_at: '2026-12-12T09:00:00Z',
+      }),
+    ).toMatchObject({ text: 'Acme', number: null });
   });
 });

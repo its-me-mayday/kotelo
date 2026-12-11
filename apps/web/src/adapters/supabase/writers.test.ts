@@ -98,6 +98,7 @@ const {
   createDocument,
   createHome,
   deleteDocument,
+  recordFact,
   recordUsage,
   terminateContract,
 } = await import('./writers');
@@ -405,5 +406,39 @@ describe('createContract and createHome', () => {
     state.deletedRows = [{ id: 'x' }];
     state.failures.add('family_relations.delete');
     expect(await removeLink(relation)).toEqual({ ok: false, reason: 'database' });
+  });
+});
+
+describe('recordFact', () => {
+  beforeEach(() => {
+    state.calls.length = 0;
+    state.failures.clear();
+  });
+
+  const input = {
+    subjectId: 'm1',
+    documentId: 'd1',
+    module: 'work',
+    kind: 'payslip.net_monthly',
+    text: null,
+    number: 1850,
+    unit: 'EUR',
+    validFrom: '2026-11-01',
+    validTo: null,
+    status: 'documented' as const,
+  };
+
+  it('records a first version with its provenance', async () => {
+    expect(await recordFact(membership, input)).toEqual({ ok: true, id: 'deadline-1' });
+    expect(state.calls[0]).toBe(
+      'facts.insert {"family_id":"fam","created_by":"m-luca","subject_id":"m1","document_id":"d1","module":"work","kind":"payslip.net_monthly","value_text":null,"value_number":1850,"unit":"EUR","valid_from":"2026-11-01","valid_to":null,"status":"documented","version":1,"supersedes":null}',
+    );
+  });
+
+  it('continues an earlier version and reports a failure', async () => {
+    await recordFact(membership, input, { version: 2, supersedes: 'f1' });
+    expect(state.calls[0]).toContain('"version":2,"supersedes":"f1"');
+    state.failures.add('facts.insert');
+    expect(await recordFact(membership, input)).toEqual({ ok: false, reason: 'database' });
   });
 });

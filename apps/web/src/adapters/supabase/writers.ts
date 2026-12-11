@@ -2,6 +2,7 @@ import type { Membership, StoredFile } from '../../features/documents/detail';
 import { objectPath, type DocumentDraft } from '../../features/documents/draft';
 import type { LinkRow, PersonInput } from '../../features/family/person-draft';
 import type { ContractDraft, TerminationDraft } from '@kotelo/home';
+import type { FactInput } from '../../features/knowledge/facts';
 import type { UsageRecord } from '../../features/reading/usage';
 import type { DeadlineDraft } from '../../features/today/deadline-draft';
 import { supabaseServerClient } from './server-client';
@@ -291,4 +292,39 @@ export const removeLink = async (row: LinkRow): Promise<LinkOutcome> => {
   return deleted.error === null && deleted.data.length > 0
     ? { ok: true }
     : { ok: false, reason: 'database' };
+};
+
+export interface FactVersion {
+  readonly version: number;
+  readonly supersedes: string;
+}
+
+export const recordFact = async (
+  membership: Membership,
+  fact: FactInput,
+  continues?: FactVersion,
+): Promise<WriteOutcome> => {
+  const supabase = await supabaseServerClient();
+  return insertedId(
+    supabase
+      .from('facts')
+      .insert({
+        family_id: membership.familyId,
+        created_by: membership.memberId,
+        subject_id: fact.subjectId,
+        document_id: fact.documentId,
+        module: fact.module,
+        kind: fact.kind,
+        value_text: fact.text,
+        value_number: fact.number,
+        unit: fact.unit,
+        valid_from: fact.validFrom,
+        valid_to: fact.validTo,
+        status: fact.status,
+        version: continues?.version ?? 1,
+        supersedes: continues?.supersedes ?? null,
+      })
+      .select('id')
+      .single<{ id: string }>(),
+  );
 };

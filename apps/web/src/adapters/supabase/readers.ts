@@ -8,16 +8,19 @@ import type {
 import type { Guardianship, Relation } from '../../features/family/relations';
 import type { DocumentSummary } from '../../features/documents/filter';
 import type { Contract, Home } from '@kotelo/home';
+import type { Fact } from '../../features/knowledge/facts';
 import type { Deadline } from '../../features/today/schedule';
 import {
   contractColumns,
   deadlineColumns,
   documentColumns,
   documentDetailColumns,
+  factColumns,
   toContract,
   toDeadline,
   toDocumentDetail,
   toDocumentSummary,
+  toFact,
   toFamilyMember,
   toGuardianship,
   toHome,
@@ -26,6 +29,7 @@ import {
   type DeadlineRow,
   type DocumentDetailRow,
   type DocumentRow,
+  type FactRow,
   type GuardianshipRow,
   type HomeRow,
   type MemberRow,
@@ -199,4 +203,17 @@ export const loadContracts = cache(async (documentId?: string): Promise<Contract
     throw new Error(`contracts could not be loaded: ${error.message}`);
   }
   return data.map(toContract);
+});
+
+export const loadFacts = cache(async (): Promise<Fact[]> => {
+  const supabase = await supabaseServerClient();
+  const { data, error } = await supabase
+    .from('facts')
+    .select(factColumns)
+    .order('extracted_at', { ascending: false })
+    .overrideTypes<FactRow[], { merge: false }>();
+  if (error !== null) {
+    throw new Error(`facts could not be loaded: ${error.message}`);
+  }
+  return data.map(toFact);
 });

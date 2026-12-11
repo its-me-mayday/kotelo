@@ -7,6 +7,7 @@ import {
 } from '../../features/documents/detail';
 import type { Guardianship, Relation, RelationKind } from '../../features/family/relations';
 import type { DocumentSummary, Visibility } from '../../features/documents/filter';
+import type { Fact, FactStatus } from '../../features/knowledge/facts';
 import type { Deadline } from '../../features/today/schedule';
 
 export interface DeadlineRow {
@@ -107,6 +108,43 @@ export interface GuardianshipRow {
   readonly guardian_id: string;
   readonly ward_id: string;
 }
+
+export interface FactRow {
+  readonly id: string;
+  readonly subject_id: string | null;
+  readonly document_id: string | null;
+  readonly module: string;
+  readonly kind: string;
+  readonly value_text: string | null;
+  readonly value_number: number | string | null;
+  readonly unit: string | null;
+  readonly valid_from: string | null;
+  readonly valid_to: string | null;
+  readonly status: FactStatus;
+  readonly version: number;
+  readonly supersedes: string | null;
+  readonly extracted_at: string;
+}
+
+export const factColumns =
+  'id, subject_id, document_id, module, kind, value_text, value_number, unit, valid_from, valid_to, status, version, supersedes, extracted_at';
+
+export const toFact = (row: FactRow): Fact => ({
+  id: row.id,
+  subjectId: row.subject_id,
+  documentId: row.document_id,
+  module: row.module,
+  kind: row.kind,
+  text: row.value_text,
+  number: row.value_number === null ? null : Number(row.value_number),
+  unit: row.unit,
+  validFrom: row.valid_from,
+  validTo: row.valid_to,
+  status: row.status,
+  version: row.version,
+  supersedes: row.supersedes,
+  extractedAt: row.extracted_at,
+});
 
 export const toRelation = (row: RelationRow): Relation => ({
   fromId: row.from_id,
