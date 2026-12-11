@@ -166,10 +166,11 @@ describe('createDeadline', () => {
         dueOn: '2026-12-20',
         amountCents: 8735,
         recurrence: 'yearly',
+        autoPay: true,
       }),
     ).toEqual({ ok: true, id: 'deadline-1' });
     expect(state.calls[0]).toBe(
-      'deadlines.insert {"family_id":"fam","document_id":"doc-1","created_by":"m-luca","title":"Pagare la bolletta","due_on":"2026-12-20","amount_cents":8735,"recurrence":"yearly"}',
+      'deadlines.insert {"family_id":"fam","document_id":"doc-1","created_by":"m-luca","title":"Pagare la bolletta","due_on":"2026-12-20","amount_cents":8735,"recurrence":"yearly","auto_pay":true}',
     );
   });
 
@@ -181,6 +182,7 @@ describe('createDeadline', () => {
         dueOn: '2026-12-20',
         amountCents: null,
         recurrence: 'none',
+        autoPay: false,
       }),
     ).toEqual({ ok: false, reason: 'database' });
   });
@@ -234,6 +236,7 @@ describe('createContract and createHome', () => {
     frequency: 'monthly' as const,
     installments: 24,
     nextDueOn: '2026-12-16',
+    paymentMethod: null,
     highlights: ['Vincolo di 24 mesi'],
     homeId: 'h-main',
     memberId: null,

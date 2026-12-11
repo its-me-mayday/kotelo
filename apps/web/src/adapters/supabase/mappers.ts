@@ -1,4 +1,10 @@
-import type { Contract, ContractKind, Frequency, Home } from '../../features/house/contracts';
+import type {
+  Contract,
+  ContractKind,
+  Frequency,
+  Home,
+  PaymentMethod,
+} from '../../features/house/contracts';
 import {
   readStoredFile,
   type DocumentDetail,
@@ -111,7 +117,7 @@ export const toHome = (row: HomeRow): Home => ({
 });
 
 export const contractColumns =
-  'id, document_id, home_id, member_id, kind, provider, reference, starts_on, ends_on, auto_renew, notice_days, installment_cents, frequency, installments, next_due_on, highlights, documents!contracts_document_fkey(title)';
+  'id, document_id, home_id, member_id, kind, provider, reference, starts_on, ends_on, auto_renew, notice_days, installment_cents, frequency, installments, next_due_on, payment_method, highlights, documents!contracts_document_fkey(title)';
 
 export interface ContractRow {
   readonly id: string;
@@ -129,6 +135,7 @@ export interface ContractRow {
   readonly frequency: Frequency | null;
   readonly installments: number | null;
   readonly next_due_on: string | null;
+  readonly payment_method?: PaymentMethod | null;
   readonly highlights: readonly string[] | null;
   readonly documents: { readonly title: string } | null;
 }
@@ -150,5 +157,6 @@ export const toContract = (row: ContractRow): Contract => ({
   frequency: row.frequency,
   installments: row.installments,
   nextDueOn: row.next_due_on,
+  paymentMethod: row.payment_method ?? null,
   highlights: row.highlights ?? [],
 });

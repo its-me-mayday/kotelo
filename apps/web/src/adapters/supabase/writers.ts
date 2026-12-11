@@ -101,6 +101,7 @@ export const createDeadline = async (
       due_on: deadline.dueOn,
       amount_cents: deadline.amountCents,
       recurrence: deadline.recurrence,
+      auto_pay: deadline.autoPay,
     })
     .select('id')
     .single<{ id: string }>();
@@ -162,6 +163,7 @@ export const createContract = async (
         frequency: contract.frequency,
         installments: contract.installments,
         next_due_on: contract.nextDueOn,
+        payment_method: contract.paymentMethod,
         highlights: [...contract.highlights],
         created_by: membership.memberId,
       })
