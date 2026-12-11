@@ -56,7 +56,8 @@ vi.mock('./server-client', () => ({
     }),
 }));
 
-const { createDeadline, createDocument, deleteDocument, recordUsage } = await import('./writers');
+const { createContract, createDeadline, createDocument, createHome, deleteDocument, recordUsage } =
+  await import('./writers');
 
 const membership = { memberId: 'm-luca', familyId: 'fam', role: 'owner' as const };
 
@@ -164,10 +165,11 @@ describe('createDeadline', () => {
         title: 'Pagare la bolletta',
         dueOn: '2026-12-20',
         amountCents: 8735,
+        recurrence: 'yearly',
       }),
     ).toEqual({ ok: true, id: 'deadline-1' });
     expect(state.calls[0]).toBe(
-      'deadlines.insert {"family_id":"fam","document_id":"doc-1","created_by":"m-luca","title":"Pagare la bolletta","due_on":"2026-12-20","amount_cents":8735}',
+      'deadlines.insert {"family_id":"fam","document_id":"doc-1","created_by":"m-luca","title":"Pagare la bolletta","due_on":"2026-12-20","amount_cents":8735,"recurrence":"yearly"}',
     );
   });
 
@@ -178,6 +180,7 @@ describe('createDeadline', () => {
         title: 'x',
         dueOn: '2026-12-20',
         amountCents: null,
+        recurrence: 'none',
       }),
     ).toEqual({ ok: false, reason: 'database' });
   });
@@ -210,5 +213,62 @@ describe('recordUsage', () => {
   it('reports a refused record', async () => {
     state.failures.add('ai_usage.insert');
     expect(await recordUsage(membership, usage)).toBe(false);
+  });
+});
+
+describe('createContract and createHome', () => {
+  beforeEach(() => {
+    state.calls.length = 0;
+    state.failures.clear();
+  });
+
+  const contract = {
+    kind: 'internet' as const,
+    provider: 'FibraCasa',
+    reference: null,
+    startsOn: null,
+    endsOn: null,
+    autoRenew: true,
+    noticeDays: 30,
+    installmentCents: 2990,
+    frequency: 'monthly' as const,
+    installments: 24,
+    nextDueOn: '2026-12-16',
+    highlights: ['Vincolo di 24 mesi'],
+    homeId: 'h-main',
+    memberId: null,
+  };
+
+  it('files a contract under the document', async () => {
+    expect(await createContract(membership, 'doc-1', contract)).toEqual({
+      ok: true,
+      id: 'deadline-1',
+    });
+    expect(state.calls[0]).toContain(
+      'contracts.insert {"family_id":"fam","document_id":"doc-1","home_id":"h-main"',
+    );
+    expect(state.calls[0]).toContain('"highlights":["Vincolo di 24 mesi"],"created_by":"m-luca"}');
+  });
+
+  it('adds a home', async () => {
+    expect(
+      await createHome(membership, { name: 'Casa', address: 'Via dei Mille 12', isPrimary: true }),
+    ).toEqual({ ok: true, id: 'deadline-1' });
+    expect(state.calls[0]).toBe(
+      'homes.insert {"family_id":"fam","name":"Casa","address":"Via dei Mille 12","is_primary":true,"created_by":"m-luca"}',
+    );
+  });
+
+  it('reports refused rows', async () => {
+    state.failures.add('contracts.insert');
+    state.failures.add('homes.insert');
+    expect(await createContract(membership, 'doc-1', contract)).toEqual({
+      ok: false,
+      reason: 'database',
+    });
+    expect(await createHome(membership, { name: 'x', address: null, isPrimary: false })).toEqual({
+      ok: false,
+      reason: 'database',
+    });
   });
 });

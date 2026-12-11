@@ -1,5 +1,6 @@
 import type { Membership, StoredFile } from '../../features/documents/detail';
 import { objectPath, type DocumentDraft } from '../../features/documents/draft';
+import type { ContractDraft } from '../../features/house/contract-draft';
 import type { UsageRecord } from '../../features/reading/usage';
 import type { DeadlineDraft } from '../../features/today/deadline-draft';
 import { supabaseServerClient } from './server-client';
@@ -99,6 +100,7 @@ export const createDeadline = async (
       title: deadline.title,
       due_on: deadline.dueOn,
       amount_cents: deadline.amountCents,
+      recurrence: deadline.recurrence,
     })
     .select('id')
     .single<{ id: string }>();
@@ -124,4 +126,72 @@ export const recordUsage = async (membership: Membership, usage: UsageRecord): P
     duration_ms: usage.durationMs,
   });
   return inserted.error === null;
+};
+
+const insertedId = async (
+  query: PromiseLike<{ data: { id: string } | null; error: unknown }>,
+): Promise<WriteOutcome> => {
+  const inserted = await query;
+  return inserted.error === null && inserted.data !== null
+    ? { ok: true, id: inserted.data.id }
+    : { ok: false, reason: 'database' };
+};
+
+export const createContract = async (
+  membership: Membership,
+  documentId: string,
+  contract: ContractDraft,
+): Promise<WriteOutcome> => {
+  const supabase = await supabaseServerClient();
+  return insertedId(
+    supabase
+      .from('contracts')
+      .insert({
+        family_id: membership.familyId,
+        document_id: documentId,
+        home_id: contract.homeId,
+        member_id: contract.memberId,
+        kind: contract.kind,
+        provider: contract.provider,
+        reference: contract.reference,
+        starts_on: contract.startsOn,
+        ends_on: contract.endsOn,
+        auto_renew: contract.autoRenew,
+        notice_days: contract.noticeDays,
+        installment_cents: contract.installmentCents,
+        frequency: contract.frequency,
+        installments: contract.installments,
+        next_due_on: contract.nextDueOn,
+        highlights: [...contract.highlights],
+        created_by: membership.memberId,
+      })
+      .select('id')
+      .single<{ id: string }>(),
+  );
+};
+
+export interface HomeDraft {
+  readonly name: string;
+  readonly address: string | null;
+  readonly isPrimary: boolean;
+}
+
+export const createHome = async (
+  membership: Membership,
+  home: HomeDraft,
+): Promise<WriteOutcome> => {
+  const supabase = await supabaseServerClient();
+  return insertedId(
+    supabase
+      .from('homes')
+      .insert({
+        family_id: membership.familyId,
+        name: home.name,
+        address: home.address,
+        is_primary: home.isPrimary,
+        created_by: membership.memberId,
+      })
+      .select('id')
+      .single<{ id: string }>(),
+  );
 };
