@@ -24,6 +24,7 @@ import {
 } from '../../../features/documents/detail';
 import {
   fileTypeOf,
+  objectPath,
   readDraftForm,
   validateDraft,
   type DraftErrors,
@@ -117,7 +118,12 @@ export async function saveDocument(form: FormData): Promise<SaveOutcome> {
   for (const extra of extras) {
     const added = extra === null ? null : await extra();
     if (added !== null && !added.ok) {
-      await deleteDocument(created.id, null);
+      await deleteDocument(created.id, {
+        path: objectPath(membership.familyId, created.id, result.draft.file.name),
+        name: result.draft.file.name,
+        size: result.draft.file.size,
+        type: result.draft.file.type,
+      });
       return refused(added.reason);
     }
   }

@@ -10,6 +10,7 @@ const state = vi.hoisted(() => {
     document: null as DocumentDetail | null,
     created: [] as unknown[],
     deleted: [] as string[],
+    deletedFiles: [] as unknown[],
     outcome: initial(),
     deadlineOutcome: initial(),
     deadlines: [] as unknown[],
@@ -58,8 +59,9 @@ vi.mock('../../../adapters/supabase/writers', () => ({
     state.created.push(draft);
     return Promise.resolve(state.outcome);
   },
-  deleteDocument: (id: string) => {
+  deleteDocument: (id: string, file: unknown) => {
     state.deleted.push(id);
+    state.deletedFiles.push(file);
     return Promise.resolve(state.outcome);
   },
   recordUsage: (_membership: Membership, usage: unknown) => {
@@ -109,6 +111,7 @@ describe('uploadDocument', () => {
     state.membership = owner;
     state.created.length = 0;
     state.deleted.length = 0;
+    state.deletedFiles.length = 0;
     state.deadlines.length = 0;
     state.redirects.length = 0;
     state.outcome = { ok: true, id: 'new-doc' };
@@ -163,6 +166,9 @@ describe('uploadDocument', () => {
 
     expect(result).toEqual({ ok: false, state: { errors: {}, failure: 'database' } });
     expect(state.deleted).toEqual(['new-doc']);
+    expect(state.deletedFiles).toEqual([
+      { path: 'fam/new-doc/pagella.pdf', name: 'pagella.pdf', size: 4, type: 'application/pdf' },
+    ]);
   });
 
   it('adds the deadline proposed with the document', async () => {
