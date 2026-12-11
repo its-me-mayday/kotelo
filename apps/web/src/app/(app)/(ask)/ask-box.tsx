@@ -79,19 +79,42 @@ export function AskBox({
       className={`mx-auto flex max-w-2xl flex-col ${fresh ? 'min-h-[70dvh] justify-center' : 'pt-6'}`}
     >
       <div className={`animate-rise text-center ${fresh ? 'mb-8' : 'mb-6'}`}>
-        <Oiva
-          round
-          eyes="blinking"
-          className={`mx-auto drop-shadow-[0_18px_30px_rgb(0_0_0/0.18)] transition-all duration-500 ${
-            fresh ? 'size-28' : 'size-14'
-          } ${pending ? 'animate-[hop_0.9s_ease-in-out_infinite]' : ''}`}
-        />
+        <div
+          className={`relative mx-auto grid place-items-center transition-all duration-700 ${
+            fresh ? 'size-44' : 'size-20'
+          }`}
+        >
+          <svg
+            viewBox="0 0 100 100"
+            className="absolute inset-0 size-full -rotate-[70deg] text-moss"
+            aria-hidden="true"
+          >
+            <circle
+              cx="50"
+              cy="50"
+              r="46"
+              pathLength={1}
+              fill="none"
+              stroke="currentColor"
+              strokeWidth={fresh ? 1.6 : 2.4}
+              strokeLinecap="round"
+              className="enso opacity-60"
+            />
+          </svg>
+          <Oiva
+            round
+            eyes="blinking"
+            className={`transition-all duration-700 ${fresh ? 'size-28' : 'size-12'} ${
+              pending ? 'animate-[hop_0.9s_ease-in-out_infinite]' : 'animate-breathe'
+            }`}
+          />
+        </div>
         {fresh && (
           <>
-            <h1 className="mt-6 text-3xl font-semibold tracking-tight text-balance">
+            <h1 className="font-display mt-8 text-4xl font-normal text-balance">
               {labels.greeting}
             </h1>
-            <p className="mt-2 text-muted">{labels.lead}</p>
+            <p className="mx-auto mt-3 max-w-md leading-relaxed text-muted">{labels.lead}</p>
           </>
         )}
       </div>
@@ -100,12 +123,12 @@ export function AskBox({
         <ol className="mb-6 space-y-5">
           {exchanges.map((exchange) => (
             <li key={exchange.id} className="space-y-3">
-              <p className="animate-rise ml-auto w-fit max-w-[85%] rounded-3xl rounded-br-md bg-ink px-4 py-2.5 text-paper">
+              <p className="animate-rise ml-auto w-fit max-w-[85%] rounded-3xl rounded-br-md bg-accent-soft px-4 py-2.5 text-ink">
                 {exchange.question}
               </p>
               <div className="animate-rise flex items-start gap-3">
                 <Oiva round className="mt-0.5 size-8 shrink-0" />
-                <div className="min-w-0 flex-1 rounded-3xl rounded-tl-md border border-line bg-surface px-4 py-3 shadow-sm">
+                <div className="min-w-0 flex-1 rounded-3xl rounded-tl-md bg-surface/80 px-5 py-4 shadow-[0_10px_30px_-20px_rgb(40_50_40/0.35)]">
                   {exchange.outcome === null ? (
                     <p className="flex items-center gap-2 text-muted">
                       <span className="inline-flex gap-1">
@@ -151,7 +174,7 @@ export function AskBox({
           event.preventDefault();
           ask(question);
         }}
-        className="animate-rise sticky bottom-6 rounded-[28px] border border-line bg-surface p-2 shadow-[0_24px_60px_-28px_rgb(0_0_0/0.45)] transition focus-within:border-accent focus-within:ring-4 focus-within:ring-accent/15"
+        className="animate-rise sticky bottom-6 rounded-[32px] border border-line/70 bg-surface/90 p-2 shadow-[0_30px_70px_-35px_rgb(40_50_40/0.45)] backdrop-blur transition duration-500 focus-within:border-moss/60 focus-within:shadow-[0_30px_80px_-30px_rgb(60_90_70/0.45)]"
         style={{ '--i': 2 }}
       >
         <div className="flex items-end gap-2">
@@ -171,7 +194,7 @@ export function AskBox({
           <button
             type="submit"
             disabled={pending || question.trim() === ''}
-            className="grid size-12 shrink-0 place-items-center rounded-full bg-ink text-paper transition hover:scale-105 disabled:opacity-30 disabled:hover:scale-100"
+            className="grid size-12 shrink-0 place-items-center rounded-full bg-accent text-surface transition duration-300 hover:scale-105 disabled:bg-line disabled:text-muted disabled:hover:scale-100"
           >
             <ArrowIcon className="size-5" />
             <span className="sr-only">{labels.send}</span>
@@ -180,7 +203,10 @@ export function AskBox({
       </form>
 
       {fresh && suggestions.length > 0 && (
-        <div className="animate-rise mt-5 flex flex-wrap justify-center gap-2" style={{ '--i': 3 }}>
+        <div
+          className="animate-rise mt-6 flex flex-wrap justify-center gap-1.5"
+          style={{ '--i': 3 }}
+        >
           {suggestions.map((suggestion) => (
             <button
               key={suggestion}
@@ -188,7 +214,7 @@ export function AskBox({
               onClick={() => {
                 ask(suggestion);
               }}
-              className="rounded-full border border-line bg-surface/70 px-3.5 py-1.5 text-sm text-muted transition hover:border-accent hover:text-ink"
+              className="rounded-full px-3.5 py-1.5 text-sm text-muted transition duration-300 hover:bg-accent-soft hover:text-ink"
             >
               {suggestion}
             </button>
@@ -196,7 +222,7 @@ export function AskBox({
         </div>
       )}
 
-      <p className="mt-6 text-center text-xs text-muted/80">{labels.note}</p>
+      <p className="mt-10 text-center text-xs text-muted/70">{labels.note}</p>
       <div ref={end} />
     </div>
   );
