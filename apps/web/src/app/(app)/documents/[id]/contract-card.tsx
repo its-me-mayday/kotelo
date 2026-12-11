@@ -1,7 +1,8 @@
 import Link from 'next/link';
 import { ContractIcon } from '../../../../components/contract-icon';
 import { lastDayOf, upcomingInstallments, type Contract, type Home } from '@kotelo/home';
-import { billsTotal, type Bill } from '../../../../features/house/bills';
+import { linkBills } from './link-actions';
+import { billsTotal, type Bill, type UnlinkedBill } from '../../../../features/house/bills';
 import type { FamilyMember } from '../../../../features/documents/detail';
 import type { Locale } from '../../../../i18n/i18n';
 import type { requestTranslator } from '../../../../i18n/server';
@@ -14,6 +15,7 @@ export function ContractCard({
   homes,
   members,
   bills,
+  proposals,
   locale,
   t,
 }: {
@@ -21,6 +23,7 @@ export function ContractCard({
   homes: readonly Home[];
   members: readonly FamilyMember[];
   bills: readonly Bill[];
+  proposals: readonly UnlinkedBill[];
   locale: Locale;
   t: Translate;
 }) {
@@ -203,6 +206,32 @@ export function ContractCard({
           </ul>
         )}
       </div>
+
+      {proposals.length > 0 && (
+        <form action={linkBills} className="space-y-2 rounded-2xl bg-accent-soft/60 p-3">
+          <input type="hidden" name="contractId" value={contract.id} />
+          <p className="text-xs font-medium text-accent">{t('contract.bills.propose')}</p>
+          <ul className="space-y-1.5">
+            {proposals.map((bill) => (
+              <li key={bill.id} className="flex items-center justify-between gap-3 text-sm">
+                <input type="hidden" name="documentId" value={bill.id} disabled />
+                <Link href={`/documents/${bill.id}`} className="min-w-0 truncate hover:underline">
+                  {bill.title}
+                  <span className="text-xs text-muted"> · {formatDate(locale, bill.date)}</span>
+                </Link>
+                <button
+                  type="submit"
+                  name="documentId"
+                  value={bill.id}
+                  className="shrink-0 rounded-full bg-surface px-3 py-1 text-xs font-medium transition hover:-translate-y-px"
+                >
+                  {t('contract.bills.link')}
+                </button>
+              </li>
+            ))}
+          </ul>
+        </form>
+      )}
     </section>
   );
 }

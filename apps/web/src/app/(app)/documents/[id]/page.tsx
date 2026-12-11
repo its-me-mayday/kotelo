@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation';
 import {
   fileLinks,
   loadBills,
+  loadUnlinkedBills,
   loadContracts,
   loadDocument,
   loadFacts,
@@ -10,7 +11,7 @@ import {
   loadMembers,
   loadViewer,
 } from '../../../../adapters/supabase/readers';
-import { billsOf } from '../../../../features/house/bills';
+import { billsOf, proposeLinks } from '../../../../features/house/bills';
 import { ContractCard } from './contract-card';
 import {
   CategoryIcon,
@@ -54,7 +55,12 @@ export default async function DocumentPage({ params }: { params: Promise<{ id: s
   if (document === null) {
     notFound();
   }
-  const bills = await loadBills(contracts.map((contract) => contract.id));
+  const [bills, unlinked, everyContract] = await Promise.all([
+    loadBills(contracts.map((contract) => contract.id)),
+    loadUnlinkedBills(),
+    loadContracts(),
+  ]);
+  const proposed = proposeLinks(everyContract, unlinked);
   const links =
     document.file === null ? null : await fileLinks(document.file.path, document.file.name);
   const kind = document.file === null ? 'none' : previewKind(document.file.type);
@@ -163,6 +169,9 @@ export default async function DocumentPage({ params }: { params: Promise<{ id: s
               homes={homes}
               members={members}
               bills={billsOf(contract.id, bills)}
+              proposals={proposed
+                .filter((item) => item.contractId === contract.id)
+                .map((item) => item.bill)}
               locale={locale}
               t={t}
             />

@@ -109,6 +109,7 @@ const {
   createDocument,
   createHome,
   deleteDocument,
+  linkBill,
   recordFact,
   recordUsage,
   terminateContract,
@@ -278,6 +279,23 @@ describe('recordUsage', () => {
   it('reports a refused record', async () => {
     state.failures.add('ai_usage.insert');
     expect(await recordUsage(membership, usage)).toBe(false);
+  });
+});
+
+describe('linkBill', () => {
+  beforeEach(() => {
+    state.calls.length = 0;
+    state.failures.clear();
+  });
+
+  it('links a document to a contract', async () => {
+    expect(await linkBill('doc-1', 'c-luce')).toEqual({ ok: true, id: 'doc-1' });
+    expect(state.calls[0]).toBe('documents.update doc-1 {"contract_id":"c-luce"}');
+  });
+
+  it('reports a refused update', async () => {
+    state.failures.add('documents.update');
+    expect(await linkBill('doc-1', 'c-luce')).toEqual({ ok: false, reason: 'database' });
   });
 });
 

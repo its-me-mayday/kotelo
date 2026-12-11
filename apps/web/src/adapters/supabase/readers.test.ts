@@ -27,6 +27,7 @@ const builder = (table: string) => {
       return chain;
     },
     is: () => chain,
+    like: () => chain,
     in: () => chain,
     limit: () => chain,
     order: () => chain,
@@ -62,6 +63,7 @@ const {
   loadDocument,
   loadDocuments,
   loadBills,
+  loadUnlinkedBills,
   loadHomes,
   loadGuardianships,
   loadMembers,
@@ -291,6 +293,50 @@ describe('readers', () => {
         amountCents: 8735,
       },
     ]);
+  });
+
+  it('loads the bills that belong to no contract yet, with what their deadline says', async () => {
+    state.results.set('documents', {
+      data: [
+        {
+          id: 'd1',
+          contract_id: null,
+          title: 'Fattura',
+          issued_on: '2026-10-20',
+          created_at: '2026-10-21T08:00:00Z',
+        },
+      ],
+      error: null,
+    });
+    state.results.set('deadlines', {
+      data: [{ document_id: 'd1', amount_cents: 100, title: 'Energia Verde' }],
+      error: null,
+    });
+
+    expect(await loadUnlinkedBills()).toEqual([
+      { id: 'd1', title: 'Fattura', date: '2026-10-20', clue: 'Fattura Energia Verde' },
+    ]);
+  });
+
+  it('loads no loose bills when there are none, and fails loudly on errors', async () => {
+    state.results.set('documents', { data: [], error: null });
+    expect(await loadUnlinkedBills()).toEqual([]);
+    state.results.set('documents', { data: null, error: { message: 'no' } });
+    await expect(loadUnlinkedBills()).rejects.toThrow('bills could not be loaded');
+    state.results.set('documents', {
+      data: [
+        {
+          id: 'd',
+          contract_id: null,
+          title: 't',
+          issued_on: null,
+          created_at: '2026-01-01T00:00:00Z',
+        },
+      ],
+      error: null,
+    });
+    state.results.set('deadlines', { data: null, error: { message: 'no' } });
+    await expect(loadUnlinkedBills()).rejects.toThrow('bills could not be loaded');
   });
 
   it('loads no bills without contracts or when there are none', async () => {

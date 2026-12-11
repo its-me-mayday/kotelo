@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { billsOf, billsTotal, toBills } from './bills';
+import type { Contract } from '@kotelo/home';
+import { billsOf, billsTotal, proposeLinks, toBills, toUnlinkedBills } from './bills';
 
 const document = (id: string, contract: string | null, issued: string | null, created: string) => ({
   id,
@@ -46,5 +47,45 @@ describe('billsOf and billsTotal', () => {
     expect(billsOf('c1', bills).map((bill) => bill.id)).toEqual(['a']);
     expect(billsTotal(bills)).toBe(350);
     expect(billsTotal([])).toBe(0);
+  });
+});
+
+describe('toUnlinkedBills and proposeLinks', () => {
+  const contract = (id: string, provider: string, terminatedOn: string | null = null) =>
+    ({
+      id,
+      provider,
+      kind: 'electricity',
+      terminatedOn,
+      endsOn: null,
+      autoRenew: true,
+    }) as Contract;
+
+  const unlinked = toUnlinkedBills(
+    [
+      document('a', null, '2026-08-10', '2026-08-11'),
+      { ...document('b', null, null, '2026-10-05'), title: 'Fattura ottobre' },
+      { ...document('c', null, null, '2026-09-05'), title: 'Ricevuta' },
+    ],
+    [
+      { document_id: 'b', amount_cents: 100, title: 'Energia Verde ottobre' },
+      { document_id: 'a', amount_cents: 1 },
+    ],
+  );
+
+  it('lists the loose bills newest first with what can tell their provider', () => {
+    expect(unlinked.map((bill) => bill.id)).toEqual(['b', 'c', 'a']);
+    expect(unlinked[0]?.clue).toBe('Fattura ottobre Energia Verde ottobre');
+  });
+
+  it('proposes the contract whose provider the bill names, even an ended one', () => {
+    const contracts = [
+      contract('luce', 'Energia Verde', '2026-01-01'),
+      contract('gas', 'Gas Sole'),
+    ];
+    expect(
+      proposeLinks(contracts, unlinked).map((item) => [item.bill.id, item.contractId]),
+    ).toEqual([['b', 'luce']]);
+    expect(proposeLinks([], unlinked)).toEqual([]);
   });
 });

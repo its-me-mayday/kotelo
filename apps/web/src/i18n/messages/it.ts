@@ -325,6 +325,8 @@ export const it: Readonly<Record<MessageKey, string>> = {
   'contract.bills': 'Bollette e fatture',
   'contract.bills.none': 'Nessuna bolletta collegata a questo contratto.',
   'contract.bills.total': 'Totale {amount}',
+  'contract.bills.propose': 'Oiva ha trovato bollette che sembrano di questo contratto',
+  'contract.bills.link': 'Collega',
   'contract.form.count': 'Quante',
   'contract.form.nextDueOn': 'Prossima rata',
   'contract.form.invalid': 'Controlla i dati del contratto.',

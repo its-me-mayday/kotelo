@@ -208,6 +208,18 @@ export const createHome = async (
   );
 };
 
+export const linkBill = async (documentId: string, contractId: string): Promise<WriteOutcome> => {
+  const supabase = await supabaseServerClient();
+  return insertedId(
+    supabase
+      .from('documents')
+      .update({ contract_id: contractId })
+      .eq('id', documentId)
+      .select('id')
+      .single<{ id: string }>(),
+  );
+};
+
 export const terminateContract = async (
   documentId: string,
   termination: TerminationDraft,

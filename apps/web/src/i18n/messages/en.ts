@@ -321,6 +321,8 @@ export const en = {
   'contract.bills': 'Bills and invoices',
   'contract.bills.none': 'No bill is linked to this contract.',
   'contract.bills.total': 'Total {amount}',
+  'contract.bills.propose': 'Oiva found bills that look like they belong to this contract',
+  'contract.bills.link': 'Link',
   'contract.form.count': 'How many',
   'contract.form.nextDueOn': 'Next installment',
   'contract.form.invalid': 'Check the contract details.',

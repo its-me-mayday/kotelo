@@ -39,6 +39,8 @@ import {
 } from './mappers';
 import {
   toBills,
+  toUnlinkedBills,
+  type UnlinkedBill,
   type Bill,
   type BillDeadlineRow,
   type BillDocumentRow,
@@ -226,6 +228,35 @@ export const loadBills = cache(async (contractIds: readonly string[]): Promise<B
     throw new Error(`bills could not be loaded: ${deadlineError.message}`);
   }
   return toBills(data, deadlines);
+});
+
+export const loadUnlinkedBills = cache(async (): Promise<UnlinkedBill[]> => {
+  const supabase = await supabaseServerClient();
+  const { data, error } = await supabase
+    .from('documents')
+    .select('id, contract_id, title, issued_on, created_at')
+    .like('category', 'bill%')
+    .is('contract_id', null)
+    .is('archived_at', null)
+    .overrideTypes<BillDocumentRow[], { merge: false }>();
+  if (error !== null) {
+    throw new Error(`bills could not be loaded: ${error.message}`);
+  }
+  if (data.length === 0) {
+    return [];
+  }
+  const { data: deadlines, error: deadlineError } = await supabase
+    .from('deadlines')
+    .select('document_id, amount_cents, title')
+    .in(
+      'document_id',
+      data.map((row) => row.id),
+    )
+    .overrideTypes<BillDeadlineRow[], { merge: false }>();
+  if (deadlineError !== null) {
+    throw new Error(`bills could not be loaded: ${deadlineError.message}`);
+  }
+  return toUnlinkedBills(data, deadlines);
 });
 
 export const loadContracts = cache(async (documentId?: string): Promise<Contract[]> => {
