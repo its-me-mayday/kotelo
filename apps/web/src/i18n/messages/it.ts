@@ -258,4 +258,13 @@ export const it: Readonly<Record<MessageKey, string>> = {
   'deadline.recurrence': 'Si ripete',
   'deadline.recurrence.none': 'Mai',
   'today.autoPay': 'addebito automatico',
+  'contract.paymentMethod': 'Come si paga',
+  'contract.paymentMethod.direct_debit': 'Addebito diretto (RID)',
+  'contract.paymentMethod.bank_transfer': 'Bonifico',
+  'contract.paymentMethod.postal_slip': 'Bollettino',
+  'contract.paymentMethod.card': 'Carta',
+  'contract.paymentMethod.cash': 'Contanti',
+  'contract.paymentMethod.other': 'Altro',
+  'deadline.autoPay': 'Si paga da sola (addebito automatico)',
+  'house.autoPay': 'addebito automatico',
 };

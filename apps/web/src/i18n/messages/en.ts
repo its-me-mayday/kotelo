@@ -256,6 +256,15 @@ export const en = {
   'deadline.recurrence': 'Repeats',
   'deadline.recurrence.none': 'Never',
   'today.autoPay': 'paid by direct debit',
+  'contract.paymentMethod': 'How it is paid',
+  'contract.paymentMethod.direct_debit': 'Direct debit',
+  'contract.paymentMethod.bank_transfer': 'Bank transfer',
+  'contract.paymentMethod.postal_slip': 'Postal slip',
+  'contract.paymentMethod.card': 'Card',
+  'contract.paymentMethod.cash': 'Cash',
+  'contract.paymentMethod.other': 'Other',
+  'deadline.autoPay': 'Pays itself (direct debit)',
+  'house.autoPay': 'direct debit',
 } as const;
 
 export type MessageKey = keyof typeof en;

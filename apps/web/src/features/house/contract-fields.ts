@@ -8,6 +8,7 @@ import {
   type ContractKind,
   type Frequency,
   type Home,
+  type PaymentMethod,
 } from './contracts';
 
 export interface ContractFields {
@@ -22,6 +23,7 @@ export interface ContractFields {
   readonly frequency: Frequency | '';
   readonly count: string;
   readonly nextDueOn: string;
+  readonly paymentMethod: PaymentMethod | '';
   readonly highlights: readonly string[];
   readonly owner: string;
 }
@@ -38,6 +40,7 @@ export const emptyContractFields: ContractFields = {
   frequency: '',
   count: '',
   nextDueOn: '',
+  paymentMethod: '',
   highlights: [],
   owner: '',
 };
@@ -71,6 +74,7 @@ export const contractFieldsFrom = (
   frequency: contract.installment?.frequency ?? '',
   count: String(contract.installment?.count ?? ''),
   nextDueOn: contract.installment?.nextDueOn ?? '',
+  paymentMethod: contract.paymentMethod ?? '',
   highlights: contract.highlights,
   owner: ownerFor(contract.kind, contract.address, homes, personId),
 });
@@ -80,6 +84,7 @@ export interface DeadlineFromContract {
   readonly dueOn: string;
   readonly amount: string;
   readonly recurrence: Recurrence;
+  readonly autoPay: boolean;
 }
 
 export const deadlineFromContract = (
@@ -93,6 +98,7 @@ export const deadlineFromContract = (
         dueOn: fields.nextDueOn,
         amount: fields.amount,
         recurrence: recurrenceOf(fields.frequency),
+        autoPay: fields.paymentMethod === 'direct_debit',
       };
 
 export const contractFormEntries = (
@@ -110,6 +116,7 @@ export const contractFormEntries = (
   ['contractFrequency', fields.frequency],
   ['contractInstallments', fields.count],
   ['contractNextDueOn', fields.nextDueOn],
+  ['contractPaymentMethod', fields.paymentMethod],
   ...fields.highlights.map((highlight) => ['contractHighlights', highlight] as const),
   ['contractOwner', fields.owner],
 ];

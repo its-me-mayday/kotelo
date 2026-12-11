@@ -94,6 +94,7 @@ interface Labels {
     readonly amount: string;
     readonly recurrence: string;
     readonly recurrences: Readonly<Record<Recurrence, string>>;
+    readonly autoPay: string;
   };
   readonly contract: ContractLabels & {
     readonly toggle: string;
@@ -194,6 +195,7 @@ export function UploadForm({
   const [deadlineDueOn, setDeadlineDueOn] = useState('');
   const [deadlineAmount, setDeadlineAmount] = useState('');
   const [deadlineRecurrence, setDeadlineRecurrence] = useState<Recurrence>('none');
+  const [deadlineAutoPay, setDeadlineAutoPay] = useState(false);
   const [withContract, setWithContract] = useState(false);
   const [contract, setContract] = useState<ContractFields>(emptyContractFields);
   const [reading, setReading] = useState<Reading>({ status: 'idle' });
@@ -291,6 +293,7 @@ export function UploadForm({
       setDeadlineDueOn(proposal.payment.dueOn);
       setDeadlineAmount(formatAmountInput(proposal.payment.amountCents));
       setDeadlineRecurrence(installment === null ? 'none' : recurrenceOf(installment.frequency));
+      setDeadlineAutoPay(proposal.payment.directDebit || fields?.paymentMethod === 'direct_debit');
       return;
     }
     const fromContract =
@@ -306,6 +309,7 @@ export function UploadForm({
       setDeadlineDueOn(fromContract.dueOn);
       setDeadlineAmount(fromContract.amount);
       setDeadlineRecurrence(fromContract.recurrence);
+      setDeadlineAutoPay(fromContract.autoPay);
     }
   };
 
@@ -773,6 +777,20 @@ export function UploadForm({
                 </select>
               </label>
             </div>
+          )}
+          {withDeadline && (
+            <label className="inline-flex cursor-pointer items-center gap-2 px-1 text-sm">
+              <input
+                type="checkbox"
+                name="deadlineAutoPay"
+                checked={deadlineAutoPay}
+                onChange={(event) => {
+                  setDeadlineAutoPay(event.target.checked);
+                }}
+                className="size-4 accent-[var(--color-accent)]"
+              />
+              {labels.deadline.autoPay}
+            </label>
           )}
           {state.errors.deadline !== undefined && (
             <p role="alert" className="animate-nudge text-sm text-warn">

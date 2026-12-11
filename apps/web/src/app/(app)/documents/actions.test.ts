@@ -165,6 +165,7 @@ describe('uploadDocument', () => {
           dueOn: '2026-12-20',
           amountCents: 8735,
           recurrence: 'none',
+          autoPay: false,
         },
       },
     ]);

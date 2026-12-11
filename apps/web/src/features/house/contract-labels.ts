@@ -1,5 +1,12 @@
 import type { Translate } from '../../i18n/i18n';
-import { contractKinds, frequencies, type ContractKind, type Frequency } from './contracts';
+import {
+  contractKinds,
+  frequencies,
+  paymentMethods,
+  type ContractKind,
+  type Frequency,
+  type PaymentMethod,
+} from './contracts';
 
 export interface ContractLabels {
   readonly kind: string;
@@ -20,6 +27,8 @@ export interface ContractLabels {
   readonly schedule: string;
   readonly kinds: Readonly<Record<ContractKind, string>>;
   readonly frequencies: Readonly<Record<Frequency, string>>;
+  readonly paymentMethod: string;
+  readonly paymentMethods: Readonly<Record<PaymentMethod, string>>;
 }
 
 export const contractKindLabels = (t: Translate): Readonly<Record<ContractKind, string>> =>
@@ -49,4 +58,8 @@ export const contractEditorLabels = (t: Translate): ContractLabels => ({
   frequencies: Object.fromEntries(
     frequencies.map((frequency) => [frequency, t(`contract.frequency.${frequency}`)]),
   ) as Record<Frequency, string>,
+  paymentMethod: t('contract.paymentMethod'),
+  paymentMethods: Object.fromEntries(
+    paymentMethods.map((method) => [method, t(`contract.paymentMethod.${method}`)]),
+  ) as Record<PaymentMethod, string>,
 });

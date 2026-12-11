@@ -6,6 +6,8 @@ import {
   frequencies,
   isContractKind,
   isFrequency,
+  isPaymentMethod,
+  paymentMethods,
   upcomingInstallments,
   type Home,
 } from '../features/house/contracts';
@@ -171,6 +173,25 @@ export function ContractEditor({
           inputMode: 'numeric',
         })}
         {text('contractReference', labels.reference, fields.reference, 'reference')}
+        <label className="block text-xs text-muted sm:col-span-2">
+          {labels.paymentMethod}
+          <select
+            name="contractPaymentMethod"
+            value={fields.paymentMethod}
+            onChange={(event) => {
+              const next = event.target.value;
+              set({ paymentMethod: isPaymentMethod(next) ? next : '' });
+            }}
+            className={field}
+          >
+            <option value="">{labels.none}</option>
+            {paymentMethods.map((method) => (
+              <option key={method} value={method}>
+                {labels.paymentMethods[method]}
+              </option>
+            ))}
+          </select>
+        </label>
       </div>
       <label className="inline-flex cursor-pointer items-center gap-2 text-sm">
         <input

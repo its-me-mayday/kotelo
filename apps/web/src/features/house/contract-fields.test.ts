@@ -25,6 +25,7 @@ const fibre: ContractProposal = {
   autoRenew: true,
   noticeDays: 30,
   installment: { amountCents: 2990, frequency: 'monthly', count: 24, nextDueOn: '2026-12-16' },
+  paymentMethod: 'direct_debit',
   highlights: ['Vincolo di 24 mesi'],
 };
 
@@ -51,6 +52,7 @@ describe('contractFieldsFrom', () => {
       frequency: 'monthly',
       count: '24',
       nextDueOn: '2026-12-16',
+      paymentMethod: 'direct_debit',
       highlights: ['Vincolo di 24 mesi'],
       owner: 'home:h-sea',
     });
@@ -99,6 +101,7 @@ describe('deadlineFromContract', () => {
       dueOn: '2026-12-16',
       amount: '29.90',
       recurrence: 'monthly',
+      autoPay: true,
     });
     expect(deadlineFromContract(emptyContractFields, 'x')).toBeNull();
   });
@@ -115,6 +118,7 @@ describe('contractFormEntries', () => {
       kind: 'internet',
       installmentCents: 2990,
       autoRenew: true,
+      paymentMethod: 'direct_debit',
       highlights: ['Vincolo di 24 mesi'],
       homeId: 'h-sea',
     });

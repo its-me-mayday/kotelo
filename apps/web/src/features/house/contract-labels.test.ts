@@ -8,6 +8,7 @@ describe('contract labels', () => {
     expect(italian.kinds.mobile).toBe('Telefono');
     expect(italian.frequencies.bimonthly).toBe('ogni 2 mesi');
     expect(italian.owner).toBe('Di chi è');
+    expect(italian.paymentMethods.direct_debit).toBe('Addebito diretto (RID)');
     expect(Object.values(contractKindLabels(translator('en')))).not.toContain('');
   });
 });

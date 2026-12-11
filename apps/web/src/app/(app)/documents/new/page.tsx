@@ -111,6 +111,7 @@ export default async function NewDocumentPage() {
               semiannual: t('today.recurrence.semiannual'),
               yearly: t('today.recurrence.yearly'),
             },
+            autoPay: t('deadline.autoPay'),
           },
           contract: {
             ...contractEditorLabels(t),
