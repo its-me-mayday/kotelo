@@ -1,11 +1,31 @@
 [
   {
-    "name": "typescript",
-    "reason": "language compiler; also parses sources for the repository checks"
+    "name": "@eslint/js",
+    "reason": "eslint recommended rule set"
   },
   {
-    "name": "vitest",
-    "reason": "test runner for every package"
+    "name": "@supabase/ssr",
+    "reason": "Supabase session cookies for server rendering"
+  },
+  {
+    "name": "@supabase/supabase-js",
+    "reason": "official Supabase client"
+  },
+  {
+    "name": "@tailwindcss/turbopack",
+    "reason": "tailwind loader for the next.js bundler"
+  },
+  {
+    "name": "@types/node",
+    "reason": "Node.js type definitions for repository tooling"
+  },
+  {
+    "name": "@types/react",
+    "reason": "react type definitions"
+  },
+  {
+    "name": "@types/react-dom",
+    "reason": "react-dom type definitions"
   },
   {
     "name": "@vitest/coverage-v8",
@@ -16,24 +36,16 @@
     "reason": "linting for every package"
   },
   {
-    "name": "@eslint/js",
-    "reason": "eslint recommended rule set"
+    "name": "next",
+    "reason": "web framework for the primary client"
   },
   {
-    "name": "typescript-eslint",
-    "reason": "type-aware lint rules for TypeScript"
+    "name": "pdfjs-dist",
+    "reason": "turns the first page of a pdf into an image in the browser so the reader sees the whole layout"
   },
   {
     "name": "prettier",
     "reason": "formatting, zero runtime dependencies"
-  },
-  {
-    "name": "@types/node",
-    "reason": "Node.js type definitions for repository tooling"
-  },
-  {
-    "name": "next",
-    "reason": "web framework for the primary client"
   },
   {
     "name": "react",
@@ -44,27 +56,19 @@
     "reason": "react renderer for the browser"
   },
   {
-    "name": "@supabase/supabase-js",
-    "reason": "official Supabase client"
-  },
-  {
-    "name": "@supabase/ssr",
-    "reason": "Supabase session cookies for server rendering"
-  },
-  {
     "name": "tailwindcss",
     "reason": "utility css, compiled at build time with no runtime"
   },
   {
-    "name": "@tailwindcss/turbopack",
-    "reason": "tailwind loader for the next.js bundler"
+    "name": "typescript",
+    "reason": "language compiler; also parses sources for the repository checks"
   },
   {
-    "name": "@types/react",
-    "reason": "react type definitions"
+    "name": "typescript-eslint",
+    "reason": "type-aware lint rules for TypeScript"
   },
   {
-    "name": "@types/react-dom",
-    "reason": "react-dom type definitions"
+    "name": "vitest",
+    "reason": "test runner for every package"
   }
 ]

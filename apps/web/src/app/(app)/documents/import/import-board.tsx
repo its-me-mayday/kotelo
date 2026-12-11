@@ -38,6 +38,7 @@ import {
 import type { DriveConfig } from '../../../../features/importing/drive';
 import { readableKind } from '../../../../features/reading/proposal';
 import { categoryGroups, type CategoryGroup } from '../../../../features/today/labels';
+import { firstPageAsImage } from '../../../../lib/render-pdf';
 import { readWithOiva, saveDocument, type ActionFailure, type OivaReading } from '../actions';
 
 type ReadingFailure = Extract<OivaReading, { ok: false }>['reason'];
@@ -148,7 +149,9 @@ export function ImportBoard({
     }
     update(row.key, (current) => ({ ...current, status: 'reading', note: '' }));
     const form = new FormData();
-    form.set('file', row.content);
+    const page =
+      row.content instanceof File ? await firstPageAsImage(row.content).catch(() => null) : null;
+    form.set('file', page ?? row.content);
     const outcome = await readWithOiva(form).catch((): OivaReading => ({
       ok: false,
       reason: 'failed',

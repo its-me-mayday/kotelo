@@ -19,3 +19,7 @@ Kotelo stores identity, health and financial documents of a family. Every depend
 - Installed packages dropped from 297 to about 180, mostly ESLint and Vitest.
 - We own a few hundred lines of tooling, covered by tests.
 - No build cache across packages; acceptable at the current size and revisited if builds become slow.
+
+## Exception: pdfjs-dist
+
+Some PDFs carry their text in a form the provider's text extraction misses (payroll software, scans). The browser turns the first page into an image with `pdfjs-dist` before the reading, so the model sees the whole layout. It runs on the client, adds no server dependency, and has no known vulnerability at the pinned version. The stored file stays the original PDF.

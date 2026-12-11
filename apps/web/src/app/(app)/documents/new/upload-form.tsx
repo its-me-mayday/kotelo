@@ -33,6 +33,7 @@ import { visibilities, type Visibility } from '../../../../features/documents/fi
 import { categoryGroups, type CategoryGroup } from '../../../../features/today/labels';
 import { readableKind, type Proposal } from '../../../../features/reading/proposal';
 import { ContractEditor } from '../../../../components/contract-editor';
+import { firstPageAsImage } from '../../../../lib/render-pdf';
 import { WorkEditor } from '../../../../components/work-editor';
 import {
   emptyWorkFields,
@@ -335,7 +336,7 @@ export function UploadForm({
     }
     setReading({ status: 'reading' });
     const form = new FormData();
-    form.set('file', file);
+    form.set('file', (await firstPageAsImage(file).catch(() => null)) ?? file);
     const outcome = await readWithOiva(form).catch((): OivaReading => ({
       ok: false,
       reason: 'failed',
