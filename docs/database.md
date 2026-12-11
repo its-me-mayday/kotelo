@@ -72,3 +72,9 @@ A `sensitive` document (health, identity) can never be `family`. A deadline tied
 - Column-level grants restrict which fields each role may write; identity columns such as `family_id` and `owner_id` are immutable.
 - New tables and functions grant nothing to anonymous users by default.
 - Every migration ships with pgTAP tests in `supabase/tests/database`; the security baseline test fails for any table without row level security.
+
+## Homes and places
+
+A home may be anchored to a real place: `latitude`, `longitude` and `place_ref` (an OpenStreetMap reference such as `osm:N:123`) are set together or all empty, and the coordinates must be on the planet. The address is picked from the places a geocoder finds, never typed freely.
+
+The geocoder is Photon, reached through `GEOCODER_URL` (default `https://photon.komoot.io`). Only the text typed in the address field is sent to it, by the server and only for signed in people; nothing else about the family leaves Kotelo. Point `GEOCODER_URL` at a self-hosted Photon to keep it in house.

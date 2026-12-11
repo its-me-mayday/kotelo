@@ -1,5 +1,5 @@
 begin;
-select plan(19);
+select plan(22);
 
 select tests.create_user('alice');
 select tests.create_user('carol');
@@ -168,6 +168,26 @@ select throws_ok(
   '23503',
   null,
   'a home with contracts cannot disappear'
+);
+
+select lives_ok(
+  $$ update public.homes set latitude = 45.464211, longitude = 9.191383,
+       place_ref = 'osm:node:123' where name = 'Home' $$,
+  'a home is anchored to a real place'
+);
+
+select throws_ok(
+  $$ update public.homes set latitude = 45.5, longitude = null where name = 'Home' $$,
+  '23514',
+  null,
+  'a place has both coordinates'
+);
+
+select throws_ok(
+  $$ update public.homes set latitude = 95, longitude = 9, place_ref = 'x' where name = 'Home' $$,
+  '23514',
+  null,
+  'coordinates stay on the planet'
 );
 
 select * from finish();
