@@ -3,7 +3,7 @@
 import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { supabaseServerClient } from '../adapters/supabase/server-client';
-import { googleScopes } from '../features/auth/google';
+import { googleEnabled, googleScopes } from '../features/auth/google';
 import { safeNext } from '../features/auth/signup-draft';
 
 export interface SignInState {
@@ -32,6 +32,9 @@ export async function signOut(): Promise<void> {
 }
 
 export async function signInWithGoogle(form: FormData): Promise<void> {
+  if (!googleEnabled(process.env)) {
+    return redirect('/login?failed=google');
+  }
   const origin = (await headers()).get('origin') ?? 'http://localhost:3100';
   const next = safeNext(form.get('next'));
   const supabase = await supabaseServerClient();

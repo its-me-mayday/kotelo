@@ -65,3 +65,6 @@ export const profileFromMetadata = (metadata: unknown): GoogleProfile => {
     birthDate: text(meta.birth_date),
   };
 };
+
+export const googleEnabled = (env: Readonly<Record<string, string | undefined>>): boolean =>
+  env.GOOGLE_SIGN_IN === 'true';

@@ -123,6 +123,7 @@ describe('signOut', () => {
 
 describe('signInWithGoogle', () => {
   beforeEach(() => {
+    vi.stubEnv('GOOGLE_SIGN_IN', 'true');
     state.oauth.length = 0;
     state.redirects.length = 0;
     state.oauthError = null;
@@ -150,6 +151,13 @@ describe('signInWithGoogle', () => {
   it('comes back to the login page when Google is not available', async () => {
     state.oauthError = { message: 'provider disabled' };
     await signInWithGoogle(form({}));
+    expect(state.redirects).toEqual(['/login?failed=google']);
+  });
+
+  it('does not even try while Google is switched off', async () => {
+    vi.stubEnv('GOOGLE_SIGN_IN', '');
+    await signInWithGoogle(form({}));
+    expect(state.oauth).toEqual([]);
     expect(state.redirects).toEqual(['/login?failed=google']);
   });
 });

@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { safeNext } from '../../features/auth/signup-draft';
 import { requestTranslator } from '../../i18n/server';
+import { googleEnabled } from '../../features/auth/google';
 import { signInWithGoogle } from '../actions';
 import { LoginForm } from './login-form';
 
@@ -36,20 +37,22 @@ export default async function LoginPage({
             },
           }}
         />
-        <form action={signInWithGoogle} className="animate-rise mt-4" style={{ '--i': 2 }}>
-          <input type="hidden" name="next" value={target} />
-          <button
-            type="submit"
-            className="w-full rounded-2xl border border-line bg-surface py-3 text-[15px] font-medium transition hover:-translate-y-px hover:border-ink/30"
-          >
-            {t('login.google')}
-          </button>
-          {failed === 'google' && (
-            <p role="alert" className="mt-2 text-center text-xs text-warn">
-              {t('login.googleFailed')}
-            </p>
-          )}
-        </form>
+        {googleEnabled(process.env) && (
+          <form action={signInWithGoogle} className="animate-rise mt-4" style={{ '--i': 2 }}>
+            <input type="hidden" name="next" value={target} />
+            <button
+              type="submit"
+              className="w-full rounded-2xl border border-line bg-surface py-3 text-[15px] font-medium transition hover:-translate-y-px hover:border-ink/30"
+            >
+              {t('login.google')}
+            </button>
+            {failed === 'google' && (
+              <p role="alert" className="mt-2 text-center text-xs text-warn">
+                {t('login.googleFailed')}
+              </p>
+            )}
+          </form>
+        )}
         <p className="animate-rise mt-5 text-center text-xs text-muted" style={{ '--i': 3 }}>
           {t('login.subtitle')}
         </p>

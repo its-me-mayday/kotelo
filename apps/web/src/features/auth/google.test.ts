@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { googleScopes, parseBirthDate, peopleUrl, profileFromMetadata } from './google';
+import {
+  googleEnabled,
+  googleScopes,
+  parseBirthDate,
+  peopleUrl,
+  profileFromMetadata,
+} from './google';
 
 const birthday = (year: unknown, month: number, day: number, source?: string) => ({
   date: { year, month, day },
@@ -66,5 +72,13 @@ describe('profileFromMetadata', () => {
       name: null,
       picture: 'https://a/b',
     });
+  });
+});
+
+describe('googleEnabled', () => {
+  it('is off unless explicitly switched on', () => {
+    expect(googleEnabled({})).toBe(false);
+    expect(googleEnabled({ GOOGLE_SIGN_IN: 'yes' })).toBe(false);
+    expect(googleEnabled({ GOOGLE_SIGN_IN: 'true' })).toBe(true);
   });
 });
