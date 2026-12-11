@@ -108,7 +108,7 @@ export const readingInstructions = (locale: Locale): string =>
     'payment: when the document asks for a payment by a date, the amount in euro cents, the due date and a short task title in the same language as the title; otherwise null.',
     `contract: when the document is a contract or a subscription (energy, gas, water, internet, phone, waste, mortgage, rent, condominium, insurance, gym, streaming and so on), describe it; otherwise null.`,
     `  kind: one of ${contractKinds.join(', ')}. mobile is a personal phone line, internet is the home connection.`,
-    '  provider: the company. reference: contract or customer number, or the POD or PDR code, or null.',
+    '  provider: the company, usually printed in the header, the logo or the signature; for a condominium the administrator; for TARI the municipality. reference: contract or customer number, or the POD or PDR code, or null.',
     '  address: the supply or property address printed on it, or null.',
     '  starts_on and ends_on: when it starts and ends, or null. auto_renew: whether it renews by itself. notice_days: days of notice needed to cancel, or null.',
     `  installment: the regular payment, or null: amount_cents in euro cents, frequency one of ${frequencies.join(', ')}, count of installments or null, next_due_on the next due date after today or null.`,
@@ -239,9 +239,6 @@ const readContract = (value: unknown): ContractProposal | null => {
     return null;
   }
   const provider = text(value.provider, 120);
-  if (provider === '') {
-    return null;
-  }
   const startsOn = isoDate(value.starts_on);
   const endsOn = isoDate(value.ends_on);
   return {

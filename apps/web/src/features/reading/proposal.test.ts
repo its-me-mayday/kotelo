@@ -188,13 +188,14 @@ describe('contracts', () => {
     });
   });
 
-  it('ignores contracts without a known kind, a provider or a valid payment', () => {
+  it('ignores contracts without a known kind and payments that make no sense', () => {
     expect(
       parseProposal({ ...answer, contract: { ...contract, kind: 'boat' } }, members)?.contract,
     ).toBeNull();
     expect(
-      parseProposal({ ...answer, contract: { ...contract, provider: '' } }, members)?.contract,
-    ).toBeNull();
+      parseProposal({ ...answer, contract: { ...contract, provider: null } }, members)?.contract
+        ?.provider,
+    ).toBe('');
     expect(parseProposal({ ...answer, contract: 'yes' }, members)?.contract).toBeNull();
     expect(
       parseProposal(
