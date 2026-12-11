@@ -22,9 +22,7 @@ export default async function DocumentsPage({
   return (
     <main className="space-y-8 pt-6">
       <div className="animate-rise flex items-center justify-between gap-4" style={{ '--i': 1 }}>
-        <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">
-          {t('documents.title')}
-        </h1>
+        <h1 className="font-display text-3xl font-normal sm:text-4xl">{t('documents.title')}</h1>
         <div className="flex items-center gap-2">
           <Link
             href="/documents/import"

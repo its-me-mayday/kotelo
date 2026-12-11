@@ -41,7 +41,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
 
   return (
     <div className="mx-auto min-h-dvh max-w-5xl px-5 pb-36 sm:px-8">
-      <header className="animate-fade sticky top-0 z-20 flex items-center justify-between gap-4 bg-paper/80 py-5 backdrop-blur">
+      <header className="animate-fade sticky top-0 z-20 flex items-center justify-between gap-4 py-5 backdrop-blur-md">
         <Link href="/" className="group flex items-center gap-2.5" title={t('nav.ask')}>
           <Oiva className="size-8 transition group-hover:scale-105" />
           <span className="hidden text-[15px] font-semibold tracking-tight sm:block">

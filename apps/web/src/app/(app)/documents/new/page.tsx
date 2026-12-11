@@ -44,7 +44,7 @@ export default async function NewDocumentPage() {
   return (
     <main className="pt-6">
       <div className="animate-rise mb-8" style={{ '--i': 1 }}>
-        <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">{t('upload.title')}</h1>
+        <h1 className="font-display text-3xl font-normal sm:text-4xl">{t('upload.title')}</h1>
         <p className="mt-1 text-muted">{t('upload.subtitle')}</p>
       </div>
       <UploadForm

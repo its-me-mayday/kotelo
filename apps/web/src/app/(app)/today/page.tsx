@@ -140,7 +140,7 @@ export default async function TodayPage() {
     <main className="space-y-10 pt-6">
       <div className="animate-rise" style={{ '--i': 1 }}>
         <p className="text-sm text-muted first-letter:uppercase">{formatLongDate(locale, today)}</p>
-        <h1 className="mt-1 text-3xl font-semibold tracking-tight sm:text-4xl">
+        <h1 className="mt-1 font-display text-3xl font-normal sm:text-4xl">
           {t('today.greeting', { name: viewer?.displayName ?? '' })}
         </h1>
       </div>

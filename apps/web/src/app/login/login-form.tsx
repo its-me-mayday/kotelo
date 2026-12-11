@@ -76,7 +76,7 @@ export function LoginForm({ labels }: { labels: Labels }) {
         className="animate-rise space-y-4 rounded-3xl border border-line bg-surface p-6 shadow-[0_20px_50px_-24px_rgb(0_0_0/0.25)]"
         style={{ '--i': 1 }}
       >
-        <h1 className="text-xl font-semibold tracking-tight">{labels.title}</h1>
+        <h1 className="font-display text-xl font-normal">{labels.title}</h1>
 
         <label className="block">
           <span className="mb-1.5 block text-xs font-medium text-muted">{labels.email}</span>

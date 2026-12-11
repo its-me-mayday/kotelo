@@ -212,11 +212,11 @@ export default async function HousePage() {
         style={{ '--i': 1 }}
       >
         <div>
-          <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">{t('house.title')}</h1>
+          <h1 className="font-display text-3xl font-normal sm:text-4xl">{t('house.title')}</h1>
           <p className="mt-1 text-muted">{t('house.subtitle')}</p>
         </div>
         {household.monthlyCents > 0 && (
-          <p className="rounded-full bg-ink px-4 py-2 text-sm font-medium text-paper tabular-nums">
+          <p className="rounded-full bg-accent-soft px-4 py-2 text-sm font-medium text-accent tabular-nums">
             {t('house.familyMonthly', { amount: formatMoney(locale, household.monthlyCents) })}
           </p>
         )}
@@ -244,7 +244,7 @@ export default async function HousePage() {
               >
                 <header className="mb-2 flex items-center justify-between px-3">
                   <span className="flex items-center gap-2">
-                    <span className="grid size-8 place-items-center rounded-full bg-ink text-sm font-semibold text-paper">
+                    <span className="grid size-8 place-items-center rounded-full bg-accent-soft text-sm font-semibold text-accent">
                       {person.name.charAt(0)}
                     </span>
                     <span className="font-medium">{person.name}</span>

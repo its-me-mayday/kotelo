@@ -83,7 +83,7 @@ export function DocumentsView({
                 setFilter(key);
               }}
               className={`shrink-0 rounded-full px-3.5 py-1.5 text-xs font-medium transition ${
-                filter === key ? 'bg-ink text-paper' : 'text-muted hover:text-ink'
+                filter === key ? 'bg-accent text-surface' : 'text-muted hover:text-ink'
               }`}
             >
               {labels.filters[key]}

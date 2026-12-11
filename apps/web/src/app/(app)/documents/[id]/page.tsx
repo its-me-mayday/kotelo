@@ -88,7 +88,7 @@ export default async function DocumentPage({ params }: { params: Promise<{ id: s
           <CategoryIcon group={group} className="size-7" />
         </span>
         <div className="min-w-0 flex-1">
-          <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">{document.title}</h1>
+          <h1 className="font-display text-2xl font-normal sm:text-3xl">{document.title}</h1>
           <div className="mt-2 flex flex-wrap items-center gap-2 text-xs">
             <span className="text-muted">{t(`category.${group}`)}</span>
             <span

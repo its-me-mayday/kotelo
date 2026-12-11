@@ -20,7 +20,7 @@ export default async function ImportPage() {
   return (
     <main className="pt-6 pb-10">
       <div className="animate-rise mb-8" style={{ '--i': 1 }}>
-        <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">{t('import.title')}</h1>
+        <h1 className="font-display text-3xl font-normal sm:text-4xl">{t('import.title')}</h1>
         <p className="mt-1 text-muted">{t('import.subtitle')}</p>
       </div>
       <ImportBoard

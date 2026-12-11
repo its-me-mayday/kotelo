@@ -20,7 +20,7 @@ export function NavLinks({ items }: { items: readonly NavItem[] }) {
             href={item.href}
             aria-current={active ? 'page' : undefined}
             className={`rounded-full px-4 py-1.5 text-sm transition ${
-              active ? 'bg-ink text-paper shadow-sm' : 'text-muted hover:text-ink'
+              active ? 'bg-accent text-surface shadow-sm' : 'text-muted hover:text-ink'
             }`}
           >
             {item.label}
