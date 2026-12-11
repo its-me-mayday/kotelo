@@ -23,6 +23,9 @@
     "verify": "pnpm format:check && pnpm check:comments && pnpm check:boundaries && pnpm check:dependencies && pnpm security:audit && pnpm typecheck && pnpm lint && pnpm test:coverage",
     "report": "node tools/bin/report.ts",
     "report:serve": "node tools/bin/serve.ts reports",
+    "db:start": "supabase start",
+    "db:stop": "supabase stop",
+    "db:reset": "supabase db reset",
     "prepare": "git config core.hooksPath .githooks"
   },
   "devDependencies": {
