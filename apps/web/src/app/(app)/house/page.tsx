@@ -22,6 +22,23 @@ import { AddHomeForm } from './add-home-form';
 
 type Translate = Awaited<ReturnType<typeof requestTranslator>>['t'];
 
+const statusOf = (contract: Contract, locale: Locale, t: Translate): string | null => {
+  if (contract.terminatedOn !== null) {
+    return t('house.until', { date: formatDate(locale, contract.terminatedOn) });
+  }
+  return contract.nextDueOn === null
+    ? null
+    : t('house.next', { date: formatDate(locale, contract.nextDueOn) });
+};
+
+function DebitChip({ contract, t }: { contract: Contract; t: Translate }) {
+  return contract.paymentMethod === 'direct_debit' && contract.terminatedOn === null ? (
+    <span className="ml-1.5 rounded-full bg-surface px-1.5 py-px align-middle text-[10px] font-medium tracking-wide text-accent uppercase">
+      {t('house.autoPay')}
+    </span>
+  ) : null;
+}
+
 function ContractLine({
   contract,
   locale,
@@ -43,11 +60,12 @@ function ContractLine({
       <span className="min-w-0 flex-1">
         <span className="block truncate text-sm font-medium">
           {t(`contract.kind.${contract.kind}`)} · {contract.provider}
+          <DebitChip contract={contract} t={t} />
         </span>
-        <span className="block truncate text-xs text-muted">
-          {contract.nextDueOn === null
-            ? contract.documentTitle
-            : t('house.next', { date: formatDate(locale, contract.nextDueOn) })}
+        <span
+          className={`block truncate text-xs ${contract.terminatedOn === null ? 'text-muted' : 'text-warn'}`}
+        >
+          {statusOf(contract, locale, t) ?? contract.documentTitle}
         </span>
       </span>
       {monthly > 0 && (
@@ -104,24 +122,20 @@ function House({
             </p>
           )}
         </header>
+        {view.slots.length === 0 && view.others.length === 0 && (
+          <Link
+            href="/documents/new"
+            className="flex items-center gap-3 rounded-2xl border-2 border-dashed border-line p-4 text-sm text-muted transition hover:border-accent/50 hover:text-ink"
+          >
+            <PlusIcon className="size-5" />
+            {t('house.noContracts')}
+          </Link>
+        )}
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
           {view.slots.map(({ slot, contracts }, slotIndex) => {
             const first = contracts[0];
             if (first === undefined) {
-              return (
-                <Link
-                  key={slot}
-                  href="/documents/new"
-                  className="animate-rise flex min-h-32 flex-col justify-between rounded-2xl border-2 border-dashed border-line p-3.5 text-muted transition hover:border-accent/50 hover:text-ink"
-                  style={{ '--i': slotIndex + 3 }}
-                >
-                  <ContractIcon kind={slot} className="size-6 opacity-60" />
-                  <span>
-                    <span className="block text-sm font-medium">{t(`house.slot.${slot}`)}</span>
-                    <span className="block text-xs">{t('house.missing')}</span>
-                  </span>
-                </Link>
-              );
+              return null;
             }
             const monthly = contracts.reduce(
               (total, contract) =>
@@ -144,13 +158,18 @@ function House({
                   )}
                 </span>
                 <span>
-                  <span className="block text-sm font-medium">{t(`house.slot.${slot}`)}</span>
+                  <span className="block text-sm font-medium">
+                    {t(`house.slot.${slot}`)}
+                    <DebitChip contract={first} t={t} />
+                  </span>
                   <span className="block truncate text-xs text-muted">
                     {contracts.map((contract) => contract.provider).join(', ')}
                   </span>
-                  {first.nextDueOn !== null && (
-                    <span className="block text-xs text-muted">
-                      {t('house.next', { date: formatDate(locale, first.nextDueOn) })}
+                  {statusOf(first, locale, t) !== null && (
+                    <span
+                      className={`block text-xs ${first.terminatedOn === null ? 'text-muted' : 'text-warn'}`}
+                    >
+                      {statusOf(first, locale, t)}
                     </span>
                   )}
                 </span>

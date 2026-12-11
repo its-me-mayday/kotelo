@@ -170,9 +170,9 @@ export const en = {
   'import.importing': 'Importing…',
   'import.progress': '{saved} of {total} saved',
   'import.done': 'All saved!',
-  'nav.house': 'Home',
-  'assistant.house': 'Open the home',
-  'house.title': 'Home',
+  'nav.house': 'Nest',
+  'assistant.house': 'Open the nest',
+  'house.title': 'The nest',
   'house.subtitle': 'Utilities and active contracts, home by home and person by person.',
   'house.familyMonthly': '{amount} a month in total',
   'house.monthly': '{amount}/month',
@@ -181,12 +181,10 @@ export const en = {
   'house.slot.gas': 'Gas',
   'house.slot.water': 'Water',
   'house.slot.internet': 'Internet',
-  'house.slot.waste': 'Waste',
+  'house.slot.waste': 'Waste (TARI)',
   'house.slot.housing': 'Mortgage or rent',
   'house.slot.condominium': 'Condominium',
   'house.slot.home_insurance': 'Home insurance',
-  'house.missing': 'Not in Kotelo yet',
-  'house.upload': 'Upload the contract',
   'house.next': 'next {date}',
   'house.others': 'Other contracts of this home',
   'house.people': 'Personal contracts',
@@ -264,7 +262,10 @@ export const en = {
   'contract.paymentMethod.cash': 'Cash',
   'contract.paymentMethod.other': 'Other',
   'deadline.autoPay': 'Pays itself (direct debit)',
-  'house.autoPay': 'direct debit',
+  'house.autoPay': 'debit',
+  'house.until': 'active until {date}',
+  'house.noContracts':
+    'No contracts here yet: upload a bill or a contract and Oiva puts it in place.',
 } as const;
 
 export type MessageKey = keyof typeof en;
