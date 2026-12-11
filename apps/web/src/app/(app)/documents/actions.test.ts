@@ -15,6 +15,7 @@ const state = vi.hoisted(() => {
     deadlines: [] as unknown[],
     contracts: [] as unknown[],
     contractOutcome: initial(),
+    terminations: [] as unknown[],
     readings: [] as unknown[],
     usage: null as Record<string, unknown> | null,
     recorded: [] as unknown[],
@@ -49,6 +50,7 @@ vi.mock('../../../adapters/supabase/readers', () => ({
   loadDocument: () => Promise.resolve(state.document),
   loadHomes: () =>
     Promise.resolve([{ id: 'h-main', name: 'Casa', address: null, isPrimary: true }]),
+  loadContracts: () => Promise.resolve([{ id: 'c-gas' }]),
 }));
 
 vi.mock('../../../adapters/supabase/writers', () => ({
@@ -67,6 +69,10 @@ vi.mock('../../../adapters/supabase/writers', () => ({
   createContract: (_membership: Membership, documentId: string, contract: unknown) => {
     state.contracts.push({ documentId, contract });
     return Promise.resolve(state.contractOutcome);
+  },
+  terminateContract: (documentId: string, termination: unknown) => {
+    state.terminations.push({ documentId, termination });
+    return Promise.resolve({ ok: true, id: 'c-gas' });
   },
   createDeadline: (_membership: Membership, documentId: string, deadline: unknown) => {
     state.deadlines.push({ documentId, deadline });
@@ -125,6 +131,19 @@ describe('uploadDocument', () => {
     expect(state.contracts).toMatchObject([
       { documentId: 'new-doc', contract: { provider: 'FibraCasa', homeId: 'h-main' } },
     ]);
+  });
+
+  it('closes the contract a termination letter refers to', async () => {
+    state.terminations.length = 0;
+    expect(
+      await saveDocument(uploadForm({ terminateContract: 'c-gas', terminateOn: '2027-01-31' })),
+    ).toEqual({ ok: true, id: 'new-doc' });
+    expect(state.terminations).toEqual([
+      { documentId: 'new-doc', termination: { contractId: 'c-gas', on: '2027-01-31' } },
+    ]);
+    expect(
+      await saveDocument(uploadForm({ terminateContract: 'c-unknown', terminateOn: '2027-01-31' })),
+    ).toEqual({ ok: false, state: { errors: { contract: 'invalid' }, failure: null } });
   });
 
   it('rejects a contract placed in an unknown home', async () => {
