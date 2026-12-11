@@ -9,3 +9,6 @@ coverage/
 .DS_Store
 supabase/.temp/
 reports/
+.next/
+*.tsbuildinfo
+next-env.d.ts

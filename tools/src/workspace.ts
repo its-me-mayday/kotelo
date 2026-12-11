@@ -9,7 +9,14 @@ export interface WorkspacePackage {
   readonly manifest: PackageManifest;
 }
 
-const ignoredDirectories = new Set(['node_modules', 'dist', 'coverage', '.turbo', 'reports']);
+const ignoredDirectories = new Set([
+  'node_modules',
+  'dist',
+  'coverage',
+  '.turbo',
+  '.next',
+  'reports',
+]);
 const sourceExtensions = new Set(['.ts', '.tsx', '.js', '.mjs', '.cjs', '.jsx']);
 
 export const readManifest = (path: string): PackageManifest =>

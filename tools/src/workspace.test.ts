@@ -20,6 +20,7 @@ describe('workspace', () => {
     write(root, 'packages/domain/src/email.d.ts', 'export {};');
     write(root, 'packages/domain/src/readme.md', '# readme');
     write(root, 'packages/domain/dist/email.js', 'export {};');
+    write(root, 'packages/domain/.next/server/page.js', 'export {};');
     write(root, 'packages/notes/readme.md', '# not a package');
     write(root, 'tools/package.json', '{"name":"@kotelo/tools"}');
   });
