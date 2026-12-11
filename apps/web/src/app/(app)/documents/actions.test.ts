@@ -13,6 +13,8 @@ const state = vi.hoisted(() => {
     outcome: initial(),
     deadlineOutcome: initial(),
     deadlines: [] as unknown[],
+    contracts: [] as unknown[],
+    contractOutcome: initial(),
     readings: [] as unknown[],
     usage: null as Record<string, unknown> | null,
     recorded: [] as unknown[],
@@ -45,6 +47,8 @@ vi.mock('../../../adapters/supabase/readers', () => ({
       { id: 'm-edoardo', displayName: 'Edoardo', hasAccount: false },
     ]),
   loadDocument: () => Promise.resolve(state.document),
+  loadHomes: () =>
+    Promise.resolve([{ id: 'h-main', name: 'Casa', address: null, isPrimary: true }]),
 }));
 
 vi.mock('../../../adapters/supabase/writers', () => ({
@@ -59,6 +63,10 @@ vi.mock('../../../adapters/supabase/writers', () => ({
   recordUsage: (_membership: Membership, usage: unknown) => {
     state.recorded.push(usage);
     return state.recordFails ? Promise.reject(new Error('down')) : Promise.resolve(true);
+  },
+  createContract: (_membership: Membership, documentId: string, contract: unknown) => {
+    state.contracts.push({ documentId, contract });
+    return Promise.resolve(state.contractOutcome);
   },
   createDeadline: (_membership: Membership, documentId: string, deadline: unknown) => {
     state.deadlines.push({ documentId, deadline });
@@ -99,6 +107,43 @@ describe('uploadDocument', () => {
     state.redirects.length = 0;
     state.outcome = { ok: true, id: 'new-doc' };
     state.deadlineOutcome = { ok: true, id: 'deadline-1' };
+    state.contracts.length = 0;
+    state.contractOutcome = { ok: true, id: 'contract-1' };
+  });
+
+  const contractFields = {
+    withContract: 'on',
+    contractKind: 'internet',
+    contractProvider: 'FibraCasa',
+    contractAmount: '29,90',
+    contractFrequency: 'monthly',
+    contractOwner: 'home:h-main',
+  };
+
+  it('files the contract read from the document', async () => {
+    expect(await saveDocument(uploadForm(contractFields))).toEqual({ ok: true, id: 'new-doc' });
+    expect(state.contracts).toMatchObject([
+      { documentId: 'new-doc', contract: { provider: 'FibraCasa', homeId: 'h-main' } },
+    ]);
+  });
+
+  it('rejects a contract placed in an unknown home', async () => {
+    const result = await saveDocument(uploadForm({ ...contractFields, contractOwner: 'home:x' }));
+
+    expect(result).toEqual({
+      ok: false,
+      state: { errors: { contract: 'invalid' }, failure: null },
+    });
+    expect(state.created).toEqual([]);
+  });
+
+  it('removes the document again when its contract cannot be filed', async () => {
+    state.contractOutcome = { ok: false, reason: 'database' };
+
+    const result = await saveDocument(uploadForm(contractFields));
+
+    expect(result).toEqual({ ok: false, state: { errors: {}, failure: 'database' } });
+    expect(state.deleted).toEqual(['new-doc']);
   });
 
   it('adds the deadline proposed with the document', async () => {

@@ -2,8 +2,14 @@
 
 import { redirect } from 'next/navigation';
 import { readDocument, type ReadingOutcome } from '../../../adapters/deepseek/document-reader';
-import { loadDocument, loadMembers, loadViewer } from '../../../adapters/supabase/readers';
 import {
+  loadDocument,
+  loadHomes,
+  loadMembers,
+  loadViewer,
+} from '../../../adapters/supabase/readers';
+import {
+  createContract,
   createDeadline,
   createDocument,
   deleteDocument,
@@ -21,6 +27,7 @@ import {
   type DraftErrors,
   type DraftProblem,
 } from '../../../features/documents/draft';
+import { readContractForm } from '../../../features/house/contract-draft';
 import { readDeadlineForm } from '../../../features/today/deadline-draft';
 import { appTimeZone, requestLocale } from '../../../i18n/server';
 import { isoDateIn } from '../../../lib/format';
@@ -28,7 +35,10 @@ import { isoDateIn } from '../../../lib/format';
 export type ActionFailure = 'forbidden' | 'database' | 'storage' | 'missing';
 
 export interface UploadState {
-  readonly errors: DraftErrors & { readonly deadline?: DraftProblem };
+  readonly errors: DraftErrors & {
+    readonly deadline?: DraftProblem;
+    readonly contract?: DraftProblem;
+  };
   readonly failure: ActionFailure | null;
 }
 
@@ -51,14 +61,23 @@ export async function saveDocument(form: FormData): Promise<SaveOutcome> {
   if (membership === null) {
     return refused('forbidden');
   }
-  const members = await loadMembers();
+  const [members, homes] = await Promise.all([loadMembers(), loadHomes()]);
   const result = validateDraft(
     readDraftForm(form),
     members.map((member) => member.id),
   );
   const deadline = readDeadlineForm(form);
+  const contract = readContractForm(form, {
+    homeIds: homes.map((home) => home.id),
+    memberIds: members.map((member) => member.id),
+  });
   const content = form.get('file');
-  if (!result.ok || deadline === undefined || !(content instanceof Blob)) {
+  if (
+    !result.ok ||
+    deadline === undefined ||
+    contract === undefined ||
+    !(content instanceof Blob)
+  ) {
     const errors = result.ok ? {} : result.errors;
     return {
       ok: false,
@@ -67,6 +86,7 @@ export async function saveDocument(form: FormData): Promise<SaveOutcome> {
           ...errors,
           ...(content instanceof Blob ? {} : { file: 'required' as const }),
           ...(deadline === undefined ? { deadline: 'invalid' as const } : {}),
+          ...(contract === undefined ? { contract: 'invalid' as const } : {}),
         },
         failure: null,
       },
@@ -76,11 +96,15 @@ export async function saveDocument(form: FormData): Promise<SaveOutcome> {
   if (!created.ok) {
     return refused(created.reason);
   }
-  if (deadline !== null) {
-    const scheduled = await createDeadline(membership, created.id, deadline);
-    if (!scheduled.ok) {
+  const extras = [
+    deadline === null ? null : () => createDeadline(membership, created.id, deadline),
+    contract === null ? null : () => createContract(membership, created.id, contract),
+  ];
+  for (const extra of extras) {
+    const added = extra === null ? null : await extra();
+    if (added !== null && !added.ok) {
       await deleteDocument(created.id, null);
-      return refused(scheduled.reason);
+      return refused(added.reason);
     }
   }
   return { ok: true, id: created.id };
