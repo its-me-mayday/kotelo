@@ -1,5 +1,4 @@
-import { normalize } from '../../lib/search';
-import { addMonths, type Recurrence } from '../today/schedule';
+import { normalize, addMonths, type Recurrence } from '@kotelo/domain';
 
 export const homeKinds = [
   'electricity',

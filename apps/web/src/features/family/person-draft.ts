@@ -1,4 +1,4 @@
-import { validDate } from '../today/deadline-draft';
+import { validDate } from '@kotelo/domain';
 import type { Membership } from '../documents/detail';
 import type { Relation } from './relations';
 

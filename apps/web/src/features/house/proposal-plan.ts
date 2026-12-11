@@ -1,5 +1,5 @@
+import { formatAmountInput } from '@kotelo/domain';
 import type { Proposal } from '../reading/proposal';
-import { formatAmountInput } from '../today/deadline-draft';
 import {
   matchContract,
   recurrenceOf,

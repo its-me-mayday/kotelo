@@ -1,9 +1,9 @@
+import { normalize } from '@kotelo/domain';
 import type { FamilyMember } from '../documents/detail';
 import { defaultsFor } from '../documents/draft';
 import type { Visibility } from '../documents/filter';
 import { categoryGroups, type CategoryGroup } from '../today/labels';
 import type { Locale } from '../../i18n/i18n';
-import { normalize } from '../../lib/search';
 import {
   contractKinds,
   frequencies,

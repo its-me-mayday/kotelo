@@ -1,5 +1,6 @@
 'use client';
 
+import { type Recurrence } from '@kotelo/domain';
 import Link from 'next/link';
 import {
   startTransition,
@@ -39,7 +40,6 @@ import {
 import type { ContractLabels } from '../../../../features/house/contract-labels';
 import type { Contract, Home } from '../../../../features/house/contracts';
 import { planProposal } from '../../../../features/house/proposal-plan';
-import type { Recurrence } from '../../../../features/today/schedule';
 import type { Locale } from '../../../../i18n/i18n';
 import { formatDate, formatMoney } from '../../../../lib/format';
 import {

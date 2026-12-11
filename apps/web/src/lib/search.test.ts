@@ -1,5 +1,6 @@
+import { normalize } from '@kotelo/domain';
 import { describe, expect, it } from 'vitest';
-import { matchesAllWords, normalize, scoreMatch } from './search';
+import { matchesAllWords, scoreMatch } from './search';
 
 describe('normalize', () => {
   it('lowercases and removes accents and apostrophes', () => {

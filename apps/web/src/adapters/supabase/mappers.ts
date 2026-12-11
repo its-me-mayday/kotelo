@@ -1,3 +1,4 @@
+import { type Recurrence } from '@kotelo/domain';
 import type {
   Contract,
   ContractKind,
@@ -12,7 +13,7 @@ import {
 } from '../../features/documents/detail';
 import type { Guardianship, Relation, RelationKind } from '../../features/family/relations';
 import type { DocumentSummary, Visibility } from '../../features/documents/filter';
-import type { Deadline, Recurrence } from '../../features/today/schedule';
+import type { Deadline } from '../../features/today/schedule';
 
 export interface DeadlineRow {
   readonly id: string;

@@ -1,5 +1,6 @@
+import { formatAmountInput, parseAmount } from '@kotelo/domain';
 import { describe, expect, it } from 'vitest';
-import { formatAmountInput, parseAmount, readDeadlineForm } from './deadline-draft';
+import { readDeadlineForm } from './deadline-draft';
 
 const form = (fields: Record<string, string>): FormData => {
   const data = new FormData();

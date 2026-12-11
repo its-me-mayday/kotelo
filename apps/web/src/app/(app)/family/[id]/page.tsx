@@ -1,3 +1,4 @@
+import { addMonths } from '@kotelo/domain';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import {
@@ -13,7 +14,7 @@ import { formLabels, linkLabels } from '../../../../features/family/labels';
 import { canManageFamily } from '../../../../features/family/person-draft';
 import { buildFamily, type FamilyPerson } from '../../../../features/family/relations';
 import { contractKindLabels } from '../../../../features/house/contract-labels';
-import { addMonths, scheduleOpen } from '../../../../features/today/schedule';
+import { scheduleOpen } from '../../../../features/today/schedule';
 import { appTimeZone, requestLocale, requestTranslator } from '../../../../i18n/server';
 import { formatDate, isoDateIn } from '../../../../lib/format';
 import { unlinkPerson } from '../actions';

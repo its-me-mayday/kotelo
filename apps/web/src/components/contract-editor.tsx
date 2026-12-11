@@ -1,5 +1,6 @@
 'use client';
 
+import { parseAmount } from '@kotelo/domain';
 import type { ContractFields } from '../features/house/contract-fields';
 import {
   contractKinds,
@@ -11,7 +12,6 @@ import {
   upcomingInstallments,
   type Home,
 } from '../features/house/contracts';
-import { parseAmount } from '../features/today/deadline-draft';
 import type { ContractLabels } from '../features/house/contract-labels';
 import { ContractIcon } from './contract-icon';
 

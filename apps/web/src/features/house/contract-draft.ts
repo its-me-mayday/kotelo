@@ -1,4 +1,4 @@
-import { parseAmount, validDate } from '../today/deadline-draft';
+import { parseAmount, validDate } from '@kotelo/domain';
 import {
   isContractKind,
   isFrequency,

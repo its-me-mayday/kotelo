@@ -1,3 +1,4 @@
+import { type Recurrence } from '@kotelo/domain';
 import {
   defaultsFor,
   fileProblem,
@@ -10,7 +11,6 @@ import { contractFormEntries, type ContractFields } from '../house/contract-fiel
 import { planProposal, type PlanContext } from '../house/proposal-plan';
 import type { Proposal } from '../reading/proposal';
 import type { CategoryGroup } from '../today/labels';
-import type { Recurrence } from '../today/schedule';
 
 export type ItemStatus = 'waiting' | 'reading' | 'ready' | 'saving' | 'saved' | 'failed';
 
