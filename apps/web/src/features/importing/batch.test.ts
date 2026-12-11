@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import type { Proposal } from '../reading/proposal';
+import type { Contract } from '../house/contracts';
+import type { PlanContext } from '../house/proposal-plan';
+import type { ContractProposal, Proposal } from '../reading/proposal';
 import {
   countBatch,
   importable,
@@ -13,6 +15,54 @@ import {
 } from './batch';
 
 const pdf = { name: 'bolletta_luce-nov.pdf', size: 1000, type: 'application/pdf' };
+
+const gas: Contract = {
+  id: 'c-gas',
+  documentId: 'd1',
+  documentTitle: 'Contratto gas',
+  homeId: 'h1',
+  memberId: null,
+  kind: 'gas',
+  provider: 'Energia Verde',
+  reference: null,
+  startsOn: null,
+  endsOn: null,
+  autoRenew: true,
+  noticeDays: null,
+  installmentCents: null,
+  frequency: null,
+  installments: null,
+  nextDueOn: null,
+  paymentMethod: null,
+  highlights: [],
+  terminatedOn: null,
+  terminationDocumentId: null,
+};
+
+const context: PlanContext = {
+  homes: [
+    { id: 'h1', name: 'Via dei Mille', address: 'Via dei Mille 12, Milano', isPrimary: true },
+  ],
+  contracts: [gas],
+  today: '2026-12-11',
+  viewerId: 'm1',
+  kindLabel: (kind) => kind,
+};
+
+const water: ContractProposal = {
+  kind: 'water',
+  provider: 'Acqua Spa',
+  reference: null,
+  address: 'Via dei Mille 12, Milano',
+  startsOn: null,
+  endsOn: null,
+  autoRenew: true,
+  noticeDays: null,
+  installment: { amountCents: 5400, frequency: 'quarterly', count: null, nextDueOn: '2027-01-15' },
+  paymentMethod: 'direct_debit',
+  terminatesOn: null,
+  highlights: [],
+};
 
 const proposal: Proposal = {
   title: 'Bolletta luce novembre',
@@ -47,7 +97,7 @@ describe('newItem', () => {
 
 describe('withProposal', () => {
   it('fills every field and the deadline', () => {
-    const item = withProposal(newItem('k1', pdf, 'computer'), proposal);
+    const item = withProposal(newItem('k1', pdf, 'computer'), proposal, context);
     expect(item.status).toBe('ready');
     expect(item.summary).toBe('Bolletta di novembre.');
     expect(item.fields).toMatchObject({
@@ -61,17 +111,90 @@ describe('withProposal', () => {
   });
 
   it('leaves the deadline off without a payment', () => {
-    const item = withProposal(newItem('k1', pdf, 'computer'), {
-      ...proposal,
-      subjectId: 'm-edo',
-      expiresOn: '2030-01-01',
-      payment: null,
-    });
+    const item = withProposal(
+      newItem('k1', pdf, 'computer'),
+      {
+        ...proposal,
+        subjectId: 'm-edo',
+        expiresOn: '2030-01-01',
+        payment: null,
+      },
+      context,
+    );
     expect(item.fields).toMatchObject({
       subjectId: 'm-edo',
       withDeadline: false,
       deadlineTitle: '',
     });
+  });
+});
+
+describe('contracts in a batch', () => {
+  const read = (overrides: Partial<Proposal>) =>
+    withProposal(newItem('k1', pdf, 'computer'), { ...proposal, ...overrides }, context).fields;
+
+  it('carries the contract and its recurring auto-paying deadline', () => {
+    const fields = read({ category: 'contract', payment: null, contract: water });
+    expect(fields).toMatchObject({
+      withContract: true,
+      withDeadline: true,
+      deadlineRecurrence: 'quarterly',
+      deadlineAutoPay: true,
+      deadlineDueOn: '2027-01-15',
+    });
+    const entries = Object.fromEntries(toFormFields(fields));
+    expect(entries).toMatchObject({
+      withContract: 'on',
+      contractKind: 'water',
+      contractProvider: 'Acqua Spa',
+      contractOwner: 'home:h1',
+      contractPaymentMethod: 'direct_debit',
+      deadlineRecurrence: 'quarterly',
+      deadlineAutoPay: 'on',
+    });
+  });
+
+  it('leaves the contract out when it can be switched off', () => {
+    const fields = { ...read({ payment: null, contract: water }), withContract: false };
+    expect(Object.fromEntries(toFormFields(fields))).not.toHaveProperty('withContract');
+  });
+
+  it('keeps the document but no contract when the provider is unknown', () => {
+    const fields = read({ payment: null, contract: { ...water, provider: '' } });
+    expect(fields).toMatchObject({ contract: null, withContract: false });
+  });
+
+  it('closes the matching contract for a cancellation letter', () => {
+    const fields = read({
+      payment: null,
+      contract: { ...water, kind: 'gas', provider: 'Energia Verde', terminatesOn: '2027-01-31' },
+    });
+    expect(fields).toMatchObject({
+      contract: null,
+      withContract: true,
+      terminateContract: 'c-gas',
+      terminateOn: '2027-01-31',
+    });
+    expect(Object.fromEntries(toFormFields(fields))).toMatchObject({
+      terminateContract: 'c-gas',
+      terminateOn: '2027-01-31',
+    });
+  });
+
+  it('keeps a cancellation letter as a plain document when no contract matches', () => {
+    const fields = read({
+      payment: null,
+      contract: { ...water, kind: 'mobile', terminatesOn: '2027-01-31' },
+    });
+    expect(fields).toMatchObject({ terminateContract: '', withContract: false });
+  });
+
+  it('can switch a cancellation off', () => {
+    const fields = {
+      ...read({ payment: null, contract: { ...water, kind: 'gas', terminatesOn: '2027-01-31' } }),
+      withContract: false,
+    };
+    expect(Object.fromEntries(toFormFields(fields))).not.toHaveProperty('terminateContract');
   });
 });
 
@@ -115,11 +238,11 @@ describe('importing', () => {
     expect(
       importable({ ...item, fields: { ...withCategory(item.fields, 'bill'), title: ' ' } }),
     ).toBe(false);
-    expect(importable({ ...withProposal(item, proposal), status: 'saved' })).toBe(false);
+    expect(importable({ ...withProposal(item, proposal, context), status: 'saved' })).toBe(false);
   });
 
   it('writes the fields the upload form uses', () => {
-    const fields = withProposal(newItem('k1', pdf, 'computer'), proposal).fields;
+    const fields = withProposal(newItem('k1', pdf, 'computer'), proposal, context).fields;
     expect(Object.fromEntries(toFormFields(fields))).toEqual({
       title: 'Bolletta luce novembre',
       category: 'bill',
@@ -131,6 +254,7 @@ describe('importing', () => {
       deadlineTitle: 'Pagare la luce',
       deadlineDueOn: '2026-12-20',
       deadlineAmount: '87.35',
+      deadlineRecurrence: 'none',
     });
     const secret = Object.fromEntries(
       toFormFields({ ...withSensitive(fields, true), withDeadline: false }),
@@ -143,7 +267,7 @@ describe('importing', () => {
   });
 
   it('counts the batch', () => {
-    const ready = withProposal(newItem('a', pdf, 'computer'), proposal);
+    const ready = withProposal(newItem('a', pdf, 'computer'), proposal, context);
     expect(
       countBatch([
         ready,

@@ -6,9 +6,11 @@ import {
   type FileFacts,
 } from '../documents/draft';
 import type { Visibility } from '../documents/filter';
+import { contractFormEntries, type ContractFields } from '../house/contract-fields';
+import { planProposal, type PlanContext } from '../house/proposal-plan';
 import type { Proposal } from '../reading/proposal';
-import { formatAmountInput } from '../today/deadline-draft';
 import type { CategoryGroup } from '../today/labels';
+import type { Recurrence } from '../today/schedule';
 
 export type ItemStatus = 'waiting' | 'reading' | 'ready' | 'saving' | 'saved' | 'failed';
 
@@ -24,6 +26,12 @@ export interface ImportFields {
   readonly deadlineTitle: string;
   readonly deadlineDueOn: string;
   readonly deadlineAmount: string;
+  readonly deadlineRecurrence: Recurrence;
+  readonly deadlineAutoPay: boolean;
+  readonly withContract: boolean;
+  readonly contract: ContractFields | null;
+  readonly terminateContract: string;
+  readonly terminateOn: string;
 }
 
 export interface ImportItem {
@@ -57,31 +65,53 @@ export const newItem = (key: string, file: FileFacts, source: ImportItem['source
       deadlineTitle: '',
       deadlineDueOn: '',
       deadlineAmount: '',
+      deadlineRecurrence: 'none',
+      deadlineAutoPay: false,
+      withContract: false,
+      contract: null,
+      terminateContract: '',
+      terminateOn: '',
     },
     summary: '',
     savedId: null,
   };
 };
 
-export const withProposal = <T extends ImportItem>(item: T, proposal: Proposal): T => ({
-  ...item,
-  status: 'ready',
-  summary: proposal.summary,
-  fields: {
-    title: proposal.title,
-    category: proposal.category,
-    subjectId: proposal.subjectId ?? '',
-    visibility: proposal.visibility,
-    sensitive: proposal.sensitive,
-    issuedOn: proposal.issuedOn ?? '',
-    expiresOn: proposal.expiresOn ?? '',
-    withDeadline: proposal.payment !== null,
-    deadlineTitle: proposal.payment?.title ?? '',
-    deadlineDueOn: proposal.payment?.dueOn ?? '',
-    deadlineAmount:
-      proposal.payment === null ? '' : formatAmountInput(proposal.payment.amountCents),
-  },
-});
+export const withProposal = <T extends ImportItem>(
+  item: T,
+  proposal: Proposal,
+  context: PlanContext,
+): T => {
+  const plan = planProposal(proposal, context);
+  const contract =
+    plan.contract !== null && plan.contract.provider.trim() !== '' ? plan.contract : null;
+  const termination =
+    plan.termination !== null && plan.termination.contractId !== '' ? plan.termination : null;
+  return {
+    ...item,
+    status: 'ready',
+    summary: proposal.summary,
+    fields: {
+      title: proposal.title,
+      category: proposal.category,
+      subjectId: proposal.subjectId ?? '',
+      visibility: proposal.visibility,
+      sensitive: proposal.sensitive,
+      issuedOn: proposal.issuedOn ?? '',
+      expiresOn: proposal.expiresOn ?? '',
+      withDeadline: plan.deadline !== null,
+      deadlineTitle: plan.deadline?.title ?? '',
+      deadlineDueOn: plan.deadline?.dueOn ?? '',
+      deadlineAmount: plan.deadline?.amount ?? '',
+      deadlineRecurrence: plan.deadline?.recurrence ?? 'none',
+      deadlineAutoPay: plan.deadline?.autoPay ?? false,
+      withContract: contract !== null || termination !== null,
+      contract,
+      terminateContract: termination?.contractId ?? '',
+      terminateOn: termination?.on ?? '',
+    },
+  };
+};
 
 export const withCategory = (fields: ImportFields, category: CategoryGroup): ImportFields => {
   const defaults = defaultsFor(category);
@@ -132,8 +162,17 @@ export const toFormFields = (fields: ImportFields): readonly (readonly [string, 
         ['deadlineTitle', fields.deadlineTitle],
         ['deadlineDueOn', fields.deadlineDueOn],
         ['deadlineAmount', fields.deadlineAmount],
+        ['deadlineRecurrence', fields.deadlineRecurrence],
+        ...(fields.deadlineAutoPay ? ([['deadlineAutoPay', 'on']] as const) : []),
       ] as const)
     : []),
+  ...(!fields.withContract || fields.contract === null ? [] : contractFormEntries(fields.contract)),
+  ...(!fields.withContract || fields.terminateContract === ''
+    ? []
+    : ([
+        ['terminateContract', fields.terminateContract],
+        ['terminateOn', fields.terminateOn],
+      ] as const)),
 ];
 
 export type BatchCount = Readonly<{

@@ -18,6 +18,7 @@ import {
   requestToken,
   type GoogleGlobals,
 } from '../../../../adapters/google/drive-picker';
+import type { Contract, ContractKind, Home } from '../../../../features/house/contracts';
 import { formatBytes, type FamilyMember } from '../../../../features/documents/detail';
 import type { DraftProblem } from '../../../../features/documents/draft';
 import type { Visibility } from '../../../../features/documents/filter';
@@ -66,6 +67,9 @@ export interface ImportLabels {
   readonly sensitive: string;
   readonly expiresOn: string;
   readonly deadline: string;
+  readonly contract: string;
+  readonly terminate: string;
+  readonly kinds: Readonly<Record<ContractKind, string>>;
   readonly importAll: string;
   readonly importing: string;
   readonly progress: string;
@@ -90,13 +94,35 @@ const privacyChoices = ['family', 'personal', 'private'] as const;
 const fill = (template: string, values: Record<string, number>): string =>
   template.replace(/\{(\w+)\}/g, (match, name: string) => String(values[name] ?? match));
 
+const contractSummary = (
+  fields: ImportFields,
+  contracts: readonly Contract[],
+  labels: ImportLabels,
+): string => {
+  if (fields.contract !== null && fields.contract.kind !== '') {
+    return `${labels.contract}: ${[labels.kinds[fields.contract.kind], fields.contract.provider].join(' · ')}`;
+  }
+  const target = contracts.find((contract) => contract.id === fields.terminateContract);
+  return target === undefined
+    ? labels.terminate
+    : `${labels.terminate}: ${[labels.kinds[target.kind], target.provider].join(' · ')} · ${fields.terminateOn}`;
+};
+
 export function ImportBoard({
   members,
+  homes,
+  contracts,
+  today,
+  viewerId,
   drive,
   locale,
   labels,
 }: {
   members: readonly FamilyMember[];
+  homes: readonly Home[];
+  contracts: readonly Contract[];
+  today: string;
+  viewerId: string;
   drive: DriveConfig | null;
   locale: string;
   labels: ImportLabels;
@@ -129,7 +155,16 @@ export function ImportBoard({
     }));
     update(row.key, (current) =>
       outcome.ok
-        ? { ...withProposal(current, outcome.proposal), note: '' }
+        ? {
+            ...withProposal(current, outcome.proposal, {
+              homes,
+              contracts,
+              today,
+              viewerId,
+              kindLabel: (kind) => labels.kinds[kind],
+            }),
+            note: '',
+          }
         : { ...current, status: 'waiting', note: labels.readingFailures[outcome.reason] },
     );
   };
@@ -504,6 +539,20 @@ export function ImportBoard({
                           : ` · € ${row.fields.deadlineAmount}`}
                       </label>
                     )}
+                    {row.fields.contract !== null || row.fields.terminateContract !== '' ? (
+                      <label className="inline-flex cursor-pointer items-center gap-2">
+                        <input
+                          type="checkbox"
+                          checked={row.fields.withContract}
+                          onChange={(event) => {
+                            const withContract = event.target.checked;
+                            editFields(row.key, (fields) => ({ ...fields, withContract }));
+                          }}
+                          className="size-4 accent-[var(--color-accent)]"
+                        />
+                        {contractSummary(row.fields, contracts, labels)}
+                      </label>
+                    ) : null}
                   </div>
                 </fieldset>
               )}

@@ -1,14 +1,24 @@
 import { redirect } from 'next/navigation';
-import { loadMembers, loadViewer } from '../../../../adapters/supabase/readers';
+import {
+  loadContracts,
+  loadHomes,
+  loadMembers,
+  loadViewer,
+} from '../../../../adapters/supabase/readers';
 import { canContribute } from '../../../../features/documents/detail';
+import { contractKindLabels } from '../../../../features/house/contract-labels';
+import { isActive } from '../../../../features/house/contracts';
 import { driveConfig } from '../../../../features/importing/drive';
-import { requestLocale, requestTranslator } from '../../../../i18n/server';
+import { appTimeZone, requestLocale, requestTranslator } from '../../../../i18n/server';
+import { isoDateIn } from '../../../../lib/format';
 import { ImportBoard } from './import-board';
 
 export default async function ImportPage() {
-  const [viewer, members, { t }, locale] = await Promise.all([
+  const [viewer, members, homes, contracts, { t }, locale] = await Promise.all([
     loadViewer(),
     loadMembers(),
+    loadHomes(),
+    loadContracts(),
     requestTranslator(),
     requestLocale(),
   ]);
@@ -16,6 +26,8 @@ export default async function ImportPage() {
   if (membership === null || !canContribute(membership)) {
     redirect('/documents');
   }
+
+  const today = isoDateIn(new Date(), appTimeZone());
 
   return (
     <main className="pt-6 pb-10">
@@ -25,6 +37,10 @@ export default async function ImportPage() {
       </div>
       <ImportBoard
         members={members}
+        homes={homes}
+        contracts={contracts.filter((contract) => isActive(contract, today))}
+        today={today}
+        viewerId={membership.memberId}
         drive={driveConfig({
           NEXT_PUBLIC_GOOGLE_CLIENT_ID: process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID,
           NEXT_PUBLIC_GOOGLE_API_KEY: process.env.NEXT_PUBLIC_GOOGLE_API_KEY,
@@ -55,6 +71,9 @@ export default async function ImportPage() {
           sensitive: t('upload.field.sensitive'),
           expiresOn: t('upload.field.expiresOn'),
           deadline: t('import.deadline'),
+          contract: t('import.contract'),
+          terminate: t('import.terminate'),
+          kinds: contractKindLabels(t),
           importAll: t('import.all'),
           importing: t('import.importing'),
           progress: t('import.progress'),

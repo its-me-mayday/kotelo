@@ -169,6 +169,8 @@ export const it: Readonly<Record<MessageKey, string>> = {
   'import.remove': 'Togli dalla lista',
   'import.choose': 'Scegli…',
   'import.deadline': 'Scadenza',
+  'import.contract': 'Contratto',
+  'import.terminate': 'Chiude un contratto',
   'import.all': 'Importa {importable} di {total}',
   'import.importing': 'Importo…',
   'import.progress': '{saved} di {total} salvati',

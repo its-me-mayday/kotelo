@@ -166,6 +166,8 @@ export const en = {
   'import.remove': 'Remove from the list',
   'import.choose': 'Choose…',
   'import.deadline': 'Deadline',
+  'import.contract': 'Contract',
+  'import.terminate': 'Closes a contract',
   'import.all': 'Import {importable} of {total}',
   'import.importing': 'Importing…',
   'import.progress': '{saved} of {total} saved',
