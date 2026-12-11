@@ -66,5 +66,9 @@
   {
     "name": "@types/react-dom",
     "reason": "react-dom type definitions"
+  },
+  {
+    "name": "@anthropic-ai/sdk",
+    "reason": "official Claude client: Oiva reads documents to propose a classification"
   }
 ]
