@@ -2,7 +2,10 @@ import { describe, expect, it } from 'vitest';
 import {
   buildHousehold,
   isContractKind,
+  isActive,
   isFrequency,
+  lastDayOf,
+  matchContract,
   matchHome,
   monthlyCents,
   recurrenceOf,
@@ -37,6 +40,8 @@ const contract = (overrides: Partial<Contract> = {}): Contract => ({
   nextDueOn: '2026-12-20',
   paymentMethod: null,
   highlights: [],
+  terminatedOn: null,
+  terminationDocumentId: null,
   ...overrides,
 });
 
@@ -175,7 +180,7 @@ describe('buildHousehold', () => {
     const main = household.houses[0];
     expect(main?.slots.find((slot) => slot.slot === 'electricity')?.contracts).toHaveLength(1);
     expect(main?.slots.find((slot) => slot.slot === 'housing')?.contracts[0]?.id).toBe('c2');
-    expect(main?.slots.find((slot) => slot.slot === 'water')?.contracts).toEqual([]);
+    expect(main?.slots.map((slot) => slot.slot)).toEqual(['electricity', 'housing']);
     expect(main?.others.map((item) => item.id)).toEqual(['c3']);
     expect(main?.monthlyCents).toBe(4350 + 72000);
     expect(household.people).toEqual([
@@ -196,5 +201,36 @@ describe('buildHousehold', () => {
       '2026-12-11',
     );
     expect(household.houses.map((house) => house.home.name)).toEqual(['Appartamento', 'Baita']);
+  });
+});
+
+describe('termination', () => {
+  const today = '2026-12-11';
+
+  it('keeps a terminated contract active until its last day', () => {
+    expect(isActive(contract({ terminatedOn: '2026-12-31' }), today)).toBe(true);
+    expect(isActive(contract({ terminatedOn: '2026-12-11' }), today)).toBe(true);
+    expect(isActive(contract({ terminatedOn: '2026-12-10' }), today)).toBe(false);
+    expect(lastDayOf(contract({ terminatedOn: '2026-12-31' }))).toBe('2026-12-31');
+    expect(lastDayOf(contract({ endsOn: '2027-06-10', autoRenew: false }))).toBe('2027-06-10');
+    expect(lastDayOf(contract({ endsOn: '2027-06-10' }))).toBeNull();
+  });
+
+  it('finds the contract a termination letter refers to', () => {
+    const list = [
+      contract(),
+      contract({ id: 'c2', kind: 'gas', provider: 'Gas Nord', reference: 'PDR 00881234567890' }),
+      contract({ id: 'c3', kind: 'mobile', provider: 'Mobilia', homeId: null, memberId: 'm' }),
+      contract({ id: 'c4', kind: 'mobile', provider: 'Telefonix', homeId: null, memberId: 'n' }),
+      contract({ id: 'c5', kind: 'water', provider: 'Acque', terminatedOn: '2026-01-01' }),
+    ];
+    const find = (clue: Partial<Parameters<typeof matchContract>[0]>) =>
+      matchContract({ kind: 'other', provider: '', reference: null, ...clue }, list, today)?.id ??
+      null;
+    expect(find({ reference: '00881234567890' })).toBe('c2');
+    expect(find({ kind: 'mobile', provider: 'MOBILIA S.p.A.' })).toBe('c3');
+    expect(find({ kind: 'mobile', provider: 'Sconosciuto' })).toBeNull();
+    expect(find({ kind: 'electricity', provider: 'Altro fornitore' })).toBe('c1');
+    expect(find({ kind: 'water', provider: 'Acque' })).toBeNull();
   });
 });

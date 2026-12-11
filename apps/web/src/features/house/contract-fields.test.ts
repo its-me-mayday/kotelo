@@ -27,6 +27,7 @@ const fibre: ContractProposal = {
   installment: { amountCents: 2990, frequency: 'monthly', count: 24, nextDueOn: '2026-12-16' },
   paymentMethod: 'direct_debit',
   highlights: ['Vincolo di 24 mesi'],
+  terminatesOn: null,
 };
 
 describe('ownerFor', () => {

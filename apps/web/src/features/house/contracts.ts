@@ -175,10 +175,49 @@ export interface Contract {
   readonly nextDueOn: string | null;
   readonly paymentMethod: PaymentMethod | null;
   readonly highlights: readonly string[];
+  readonly terminatedOn: string | null;
+  readonly terminationDocumentId: string | null;
 }
 
 export const isActive = (contract: Contract, today: string): boolean =>
-  contract.endsOn === null || contract.endsOn >= today || contract.autoRenew;
+  contract.terminatedOn === null
+    ? contract.endsOn === null || contract.endsOn >= today || contract.autoRenew
+    : contract.terminatedOn >= today;
+
+export const lastDayOf = (contract: Contract): string | null =>
+  contract.terminatedOn ?? (contract.autoRenew ? null : contract.endsOn);
+
+export interface ContractClue {
+  readonly kind: ContractKind;
+  readonly provider: string;
+  readonly reference: string | null;
+}
+
+const compact = (value: string): string => words(value).join('');
+
+export const matchContract = (
+  clue: ContractClue,
+  contracts: readonly Contract[],
+  today: string,
+): Contract | null => {
+  const open = contracts.filter((contract) => isActive(contract, today));
+  const reference = compact(clue.reference ?? '');
+  const byReference = open.find(
+    (contract) => reference.length > 3 && compact(contract.reference ?? '').includes(reference),
+  );
+  if (byReference !== undefined) {
+    return byReference;
+  }
+  const sameKind = open.filter((contract) => contract.kind === clue.kind);
+  const provider = compact(clue.provider);
+  const byProvider = sameKind.find(
+    (contract) =>
+      provider !== '' &&
+      (compact(contract.provider).includes(provider) ||
+        provider.includes(compact(contract.provider))),
+  );
+  return byProvider ?? (sameKind.length === 1 ? (sameKind[0] ?? null) : null);
+};
 
 export interface HouseView {
   readonly home: Home;
@@ -220,10 +259,12 @@ export const buildHousehold = (
       const own = active.filter((contract) => contract.homeId === home.id);
       return {
         home,
-        slots: houseSlots.map((slot) => ({
-          slot,
-          contracts: own.filter((contract) => slotOf(contract.kind) === slot),
-        })),
+        slots: houseSlots
+          .map((slot) => ({
+            slot,
+            contracts: own.filter((contract) => slotOf(contract.kind) === slot),
+          }))
+          .filter((entry) => entry.contracts.length > 0),
         others: own.filter((contract) => slotOf(contract.kind) === null),
         monthlyCents: monthly(own),
       };

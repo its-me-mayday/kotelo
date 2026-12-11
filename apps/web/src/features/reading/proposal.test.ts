@@ -164,7 +164,12 @@ describe('contracts', () => {
       installment: { amountCents: 2990, frequency: 'monthly', count: 24, nextDueOn: '2026-12-16' },
       paymentMethod: 'direct_debit',
       highlights: ['Vincolo di 24 mesi', 'a', 'b', 'c', 'd'],
+      terminatesOn: null,
     });
+    expect(
+      parseProposal({ ...answer, contract: { ...contract, terminates_on: '2027-01-31' } }, members)
+        ?.contract?.terminatesOn,
+    ).toBe('2027-01-31');
   });
 
   it('keeps what is valid and drops the rest', () => {

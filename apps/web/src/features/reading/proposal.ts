@@ -125,6 +125,7 @@ export const readingInstructions = (locale: Locale): string =>
     `  kind: one of ${contractKinds.join(', ')}. mobile is a personal phone line, internet is the home connection. waste is the yearly TARI tax notice of the municipality, paid once a year or in a few installments. condominium covers the fees asked by the building administrator.`,
     '  provider: the company, usually printed in the header, the logo or the signature; for a condominium the administrator; for TARI the municipality. reference: contract or customer number, or the POD or PDR code, or null.',
     '  address: the supply or property address printed on it, or null.',
+    '  terminates_on: when the document cancels or closes an existing contract (disdetta, recesso, cessazione, termination letter or its confirmation), the last day the service stays active; otherwise null. Describe the contract being closed, not a new one.',
     '  starts_on and ends_on: when it starts and ends, or null. auto_renew: whether it renews by itself. notice_days: days of notice needed to cancel, or null.',
     `  installment: the regular payment, or null: amount_cents in euro cents, frequency one of ${frequencies.join(', ')}, count of installments or null, next_due_on the next due date after today or null.`,
     `  payment_method: one of ${paymentMethods.join(', ')}, or null. direct_debit means domiciliazione bancaria, RID or SEPA direct debit.`,
@@ -173,6 +174,7 @@ export interface ContractProposal {
   readonly installment: InstallmentProposal | null;
   readonly paymentMethod: PaymentMethod | null;
   readonly highlights: readonly string[];
+  readonly terminatesOn: string | null;
 }
 
 export interface Proposal {
@@ -274,6 +276,7 @@ const readContract = (value: unknown): ContractProposal | null => {
       .map((item) => text(item, 240))
       .filter((item) => item !== '')
       .slice(0, 5),
+    terminatesOn: isoDate(value.terminates_on),
   };
 };
 
