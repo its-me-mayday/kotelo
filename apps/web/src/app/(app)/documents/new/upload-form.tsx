@@ -46,7 +46,7 @@ import {
   type ContractFields,
 } from '../../../../features/house/contract-fields';
 import type { ContractLabels } from '../../../../features/house/contract-labels';
-import type { Contract, Home } from '@kotelo/home';
+import { suggestContract, type Contract, type Home } from '@kotelo/home';
 import { planProposal } from '../../../../features/house/proposal-plan';
 import type { Locale } from '../../../../i18n/i18n';
 import { formatDate, formatMoney } from '../../../../lib/format';
@@ -215,6 +215,7 @@ export function UploadForm({
   const [deadlineRecurrence, setDeadlineRecurrence] = useState<Recurrence>('none');
   const [deadlineAutoPay, setDeadlineAutoPay] = useState(false);
   const [withContract, setWithContract] = useState(false);
+  const [billContract, setBillContract] = useState('');
   const [contract, setContract] = useState<ContractFields>(emptyContractFields);
   const [withWork, setWithWork] = useState(false);
   const [work, setWork] = useState<WorkFields>(emptyWorkFields);
@@ -311,6 +312,10 @@ export function UploadForm({
       viewerId,
       kindLabel: (kind) => labels.contract.kinds[kind],
     });
+    setBillContract(
+      suggestContract(contracts, `${proposal.title} ${plan.deadline?.title ?? ''}`, today)?.id ??
+        '',
+    );
     const closing = plan.termination;
     setTerminating(closing !== null);
     setTerminateContract(closing?.contractId ?? '');
@@ -818,6 +823,30 @@ export function UploadForm({
             </p>
           )}
         </section>
+
+        {category === 'bill' && contracts.length > 0 && (
+          <section className="animate-rise" style={{ '--i': 9 }}>
+            <label className="block text-xs text-muted">
+              {labels.contract.billOf}
+              <select
+                name="contractId"
+                value={billContract}
+                onChange={(event) => {
+                  setBillContract(event.target.value);
+                }}
+                className={`${inputClass} mt-1`}
+              >
+                <option value="">{labels.contract.none}</option>
+                {contracts.map((item) => (
+                  <option key={item.id} value={item.id}>
+                    {labels.contract.kinds[item.kind]} · {item.provider}
+                  </option>
+                ))}
+              </select>
+              <span className="mt-1 block">{labels.contract.billOfHint}</span>
+            </label>
+          </section>
+        )}
 
         {contracts.length > 0 && (
           <section className="animate-rise space-y-3" style={{ '--i': 10 }}>

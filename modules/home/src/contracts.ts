@@ -220,6 +220,21 @@ export const matchContract = (
   return byProvider ?? (sameKind.length === 1 ? (sameKind[0] ?? null) : null);
 };
 
+export const suggestContract = (
+  contracts: readonly Contract[],
+  text: string,
+  today: string,
+): Contract | null => {
+  const haystack = compact(text);
+  const found = contracts.filter(
+    (contract) =>
+      isActive(contract, today) &&
+      compact(contract.provider).length > 2 &&
+      haystack.includes(compact(contract.provider)),
+  );
+  return found.length === 1 ? (found[0] ?? null) : null;
+};
+
 export interface HouseView {
   readonly home: Home;
   readonly slots: readonly { readonly slot: HouseSlot; readonly contracts: readonly Contract[] }[];

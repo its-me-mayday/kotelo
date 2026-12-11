@@ -37,6 +37,12 @@ import {
   type MemberRow,
   type RelationRow,
 } from './mappers';
+import {
+  toBills,
+  type Bill,
+  type BillDeadlineRow,
+  type BillDocumentRow,
+} from '../../features/house/bills';
 import { supabaseServerClient } from './server-client';
 
 export interface Viewer {
@@ -189,6 +195,38 @@ export const loadHomes = cache(async (): Promise<Home[]> => {
 });
 
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+export const loadBills = cache(async (contractIds: readonly string[]): Promise<Bill[]> => {
+  const ids = contractIds.filter((id) => uuid.test(id));
+  if (ids.length === 0) {
+    return [];
+  }
+  const supabase = await supabaseServerClient();
+  const { data, error } = await supabase
+    .from('documents')
+    .select('id, contract_id, title, issued_on, created_at')
+    .in('contract_id', ids)
+    .is('archived_at', null)
+    .overrideTypes<BillDocumentRow[], { merge: false }>();
+  if (error !== null) {
+    throw new Error(`bills could not be loaded: ${error.message}`);
+  }
+  if (data.length === 0) {
+    return [];
+  }
+  const { data: deadlines, error: deadlineError } = await supabase
+    .from('deadlines')
+    .select('document_id, amount_cents')
+    .in(
+      'document_id',
+      data.map((row) => row.id),
+    )
+    .overrideTypes<BillDeadlineRow[], { merge: false }>();
+  if (deadlineError !== null) {
+    throw new Error(`bills could not be loaded: ${deadlineError.message}`);
+  }
+  return toBills(data, deadlines);
+});
 
 export const loadContracts = cache(async (documentId?: string): Promise<Contract[]> => {
   if (documentId !== undefined && !uuid.test(documentId)) {

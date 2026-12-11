@@ -115,7 +115,14 @@ export async function saveDocument(form: FormData): Promise<SaveOutcome> {
       },
     };
   }
-  const created = await createDocument(membership, result.draft, content);
+  const billContract = form.get('contractId');
+  const contractId =
+    result.draft.category === 'bill' &&
+    typeof billContract === 'string' &&
+    contracts.some((item) => item.id === billContract)
+      ? billContract
+      : null;
+  const created = await createDocument(membership, { ...result.draft, contractId }, content);
   if (!created.ok) {
     return refused(created.reason);
   }

@@ -11,6 +11,7 @@ import {
   recurrenceOf,
   scopeOf,
   slotOf,
+  suggestContract,
   upcomingInstallments,
   type Contract,
   type Home,
@@ -232,5 +233,29 @@ describe('termination', () => {
     expect(find({ kind: 'mobile', provider: 'Sconosciuto' })).toBeNull();
     expect(find({ kind: 'electricity', provider: 'Altro fornitore' })).toBe('c1');
     expect(find({ kind: 'water', provider: 'Acque' })).toBeNull();
+  });
+});
+
+describe('suggestContract', () => {
+  const luce = contract({ id: 'luce', provider: 'Energia Verde' });
+  const gas = contract({ id: 'gas', kind: 'gas', provider: 'Gas Sole' });
+
+  it('finds the one contract whose provider is named in the text', () => {
+    expect(suggestContract([luce, gas], 'Fattura Energia Verde S.p.A. ottobre', '2026-12-01')).toBe(
+      luce,
+    );
+  });
+
+  it('stays quiet when nothing or more than one contract fits', () => {
+    expect(suggestContract([luce, gas], 'Bolletta del condominio', '2026-12-01')).toBeNull();
+    expect(
+      suggestContract([luce, gas], 'Energia Verde e Gas Sole insieme', '2026-12-01'),
+    ).toBeNull();
+  });
+
+  it('ignores contracts that ended and very short provider names', () => {
+    const ended = contract({ id: 'old', provider: 'Energia Verde', terminatedOn: '2026-01-01' });
+    expect(suggestContract([ended], 'Energia Verde', '2026-12-01')).toBeNull();
+    expect(suggestContract([contract({ provider: 'AB' })], 'AB ab', '2026-12-01')).toBeNull();
   });
 });

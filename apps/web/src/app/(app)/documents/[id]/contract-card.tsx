@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { ContractIcon } from '../../../../components/contract-icon';
 import { lastDayOf, upcomingInstallments, type Contract, type Home } from '@kotelo/home';
+import { billsTotal, type Bill } from '../../../../features/house/bills';
 import type { FamilyMember } from '../../../../features/documents/detail';
 import type { Locale } from '../../../../i18n/i18n';
 import type { requestTranslator } from '../../../../i18n/server';
@@ -12,12 +13,14 @@ export function ContractCard({
   contract,
   homes,
   members,
+  bills,
   locale,
   t,
 }: {
   contract: Contract;
   homes: readonly Home[];
   members: readonly FamilyMember[];
+  bills: readonly Bill[];
   locale: Locale;
   t: Translate;
 }) {
@@ -163,6 +166,43 @@ export function ContractCard({
           </ul>
         </div>
       )}
+
+      <div>
+        <h3 className="mb-2 flex items-baseline justify-between text-xs font-medium tracking-wide text-muted uppercase">
+          <span>{t('contract.bills')}</span>
+          {bills.length > 0 && billsTotal(bills) > 0 && (
+            <span className="font-normal normal-case tabular-nums">
+              {t('contract.bills.total', { amount: formatMoney(locale, billsTotal(bills)) })}
+            </span>
+          )}
+        </h3>
+        {bills.length === 0 ? (
+          <p className="text-sm text-muted">{t('contract.bills.none')}</p>
+        ) : (
+          <ul className="divide-y divide-line rounded-2xl bg-paper/70 px-3">
+            {bills.map((bill) => (
+              <li key={bill.id}>
+                <Link
+                  href={`/documents/${bill.id}`}
+                  className="flex items-center justify-between gap-3 py-2 text-sm hover:text-accent"
+                >
+                  <span className="min-w-0">
+                    <span className="block truncate">{bill.title}</span>
+                    <span className="block text-xs text-muted">
+                      {formatDate(locale, bill.date)}
+                    </span>
+                  </span>
+                  {bill.amountCents !== null && (
+                    <span className="font-medium tabular-nums">
+                      {formatMoney(locale, bill.amountCents)}
+                    </span>
+                  )}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
     </section>
   );
 }

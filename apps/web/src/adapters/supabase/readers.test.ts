@@ -27,6 +27,7 @@ const builder = (table: string) => {
       return chain;
     },
     is: () => chain,
+    in: () => chain,
     limit: () => chain,
     order: () => chain,
     maybeSingle: () => Promise.resolve(state.results.get(table)),
@@ -60,6 +61,7 @@ const {
   loadDeadlines,
   loadDocument,
   loadDocuments,
+  loadBills,
   loadHomes,
   loadGuardianships,
   loadMembers,
@@ -259,6 +261,62 @@ describe('readers', () => {
     state.signed.push({ error: { message: 'denied' }, data: { signedUrl: '' } });
 
     expect(await fileLinks('f/d/a.pdf', 'a.pdf')).toBeNull();
+  });
+
+  it('loads the bills of contracts with the amount of their deadline', async () => {
+    const id = '11111111-1111-4111-8111-111111111111';
+    state.results.set('documents', {
+      data: [
+        {
+          id: 'd1',
+          contract_id: id,
+          title: 'Bolletta ottobre',
+          issued_on: '2026-10-20',
+          created_at: '2026-10-21T08:00:00Z',
+        },
+      ],
+      error: null,
+    });
+    state.results.set('deadlines', {
+      data: [{ document_id: 'd1', amount_cents: 8735 }],
+      error: null,
+    });
+
+    expect(await loadBills([id])).toEqual([
+      {
+        id: 'd1',
+        contractId: id,
+        title: 'Bolletta ottobre',
+        date: '2026-10-20',
+        amountCents: 8735,
+      },
+    ]);
+  });
+
+  it('loads no bills without contracts or when there are none', async () => {
+    expect(await loadBills(['not-an-id'])).toEqual([]);
+    state.results.set('documents', { data: [], error: null });
+    expect(await loadBills(['22222222-2222-4222-8222-222222222222'])).toEqual([]);
+  });
+
+  it('fails loudly when bills cannot be loaded', async () => {
+    const id = '33333333-3333-4333-8333-333333333333';
+    state.results.set('documents', { data: null, error: { message: 'no' } });
+    await expect(loadBills([id])).rejects.toThrow('bills could not be loaded');
+    state.results.set('documents', {
+      data: [
+        {
+          id: 'd',
+          contract_id: id,
+          title: 't',
+          issued_on: null,
+          created_at: '2026-01-01T00:00:00Z',
+        },
+      ],
+      error: null,
+    });
+    state.results.set('deadlines', { data: null, error: { message: 'no' } });
+    await expect(loadBills([id])).rejects.toThrow('bills could not be loaded');
   });
 
   it('loads the homes', async () => {

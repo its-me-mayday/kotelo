@@ -138,6 +138,14 @@ describe('createDocument', () => {
     state.failures.clear();
   });
 
+  it('links the document to a contract when it is a bill', async () => {
+    await create({ ...draft, contractId: 'c-luce' });
+    expect(state.calls[0]).toContain('"contract_id":"c-luce"');
+    state.calls.length = 0;
+    await create({ ...draft, contractId: null });
+    expect(state.calls[0]).not.toContain('contract_id');
+  });
+
   it('records the document, uploads its file and shares it', async () => {
     expect(await create()).toEqual({ ok: true, id: 'doc-1' });
     expect(state.calls).toHaveLength(3);

@@ -21,6 +21,8 @@ export interface ContractLabels {
   readonly amount: string;
   readonly frequency: string;
   readonly none: string;
+  readonly billOf: string;
+  readonly billOfHint: string;
   readonly count: string;
   readonly nextDueOn: string;
   readonly highlights: string;
@@ -50,6 +52,8 @@ export const contractEditorLabels = (t: Translate): ContractLabels => ({
   amount: t('contract.form.amount'),
   frequency: t('contract.form.frequency'),
   none: t('contract.form.none'),
+  billOf: t('contract.billOf'),
+  billOfHint: t('contract.billOfHint'),
   count: t('contract.form.count'),
   nextDueOn: t('contract.form.nextDueOn'),
   highlights: t('contract.highlights'),

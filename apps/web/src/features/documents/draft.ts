@@ -43,6 +43,7 @@ export interface DocumentDraft {
   readonly issuedOn: string | null;
   readonly expiresOn: string | null;
   readonly sharedWith: readonly string[];
+  readonly contractId?: string | null;
   readonly file: FileFacts;
 }
 

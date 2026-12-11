@@ -38,6 +38,9 @@ export const createDocument = async (
     sensitive: draft.sensitive,
     issued_on: draft.issuedOn,
     expires_on: draft.expiresOn,
+    ...(draft.contractId === undefined || draft.contractId === null
+      ? {}
+      : { contract_id: draft.contractId }),
     metadata: { file },
   });
   if (inserted.error !== null) {
