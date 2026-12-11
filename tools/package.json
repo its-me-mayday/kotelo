@@ -1,0 +1,22 @@
+{
+  "name": "@kotelo/tools",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json",
+    "lint": "eslint .",
+    "test": "vitest run",
+    "test:coverage": "vitest run --coverage"
+  },
+  "devDependencies": {
+    "@kotelo/config": "workspace:*",
+    "@types/node": "^24",
+    "@vitest/coverage-v8": "^5.1.2",
+    "eslint": "^10.16.0",
+    "vitest": "^5.1.2"
+  },
+  "dependencies": {
+    "typescript": "~6.0.0"
+  }
+}
