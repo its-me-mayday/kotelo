@@ -53,3 +53,11 @@ pnpm verify
 ## Conventions
 
 See [docs/conventions.md](docs/conventions.md), [docs/security.md](docs/security.md) and [docs/database.md](docs/database.md).
+
+## License
+
+Copyright (C) 2026 Luca Maggio
+
+Kotelo is free software: you can redistribute it and/or modify it under the terms of the GNU Affero General Public License, version 3, as published by the Free Software Foundation. It is distributed without any warranty. See [LICENSE](LICENSE) for the full text.
+
+If you run a modified version of Kotelo as a network service, the AGPL requires you to offer its source code to the users of that service. For commercial licensing outside these terms, contact the copyright holder.
