@@ -1,5 +1,5 @@
 begin;
-select plan(22);
+select plan(24);
 
 select tests.create_user('alice');
 select tests.create_user('carol');
@@ -188,6 +188,23 @@ select throws_ok(
   '23514',
   null,
   'coordinates stay on the planet'
+);
+
+select lives_ok(
+  $$ insert into public.documents (family_id, owner_id, title, category, visibility, contract_id)
+     select (select family_id from ctx), tests.member_id((select family_id from ctx), 'alice'),
+            'Bolletta ottobre', 'bill.electricity', 'family', id
+     from public.contracts where provider = 'Energia Verde' $$,
+  'a bill is linked to the contract it belongs to'
+);
+
+select throws_ok(
+  $$ insert into public.documents (family_id, owner_id, title, category, visibility, contract_id)
+     values ((select family_id from ctx), tests.member_id((select family_id from ctx), 'alice'),
+             'Bolletta finta', 'bill.electricity', 'family', gen_random_uuid()) $$,
+  '23503',
+  null,
+  'a bill cannot point to a contract that does not exist'
 );
 
 select * from finish();

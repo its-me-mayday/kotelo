@@ -154,7 +154,7 @@ select is(
 reset role;
 delete from public.documents where id = (select shared from docs);
 select is(
-  (select count(*) from public.facts where kind = 'contract.monthly_cost'),
+  (select count(*) from public.facts where document_id = (select shared from docs)),
   0::bigint,
   'facts leave with their document'
 );
