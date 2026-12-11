@@ -4,7 +4,7 @@ import { countByVisibility, visibilities } from '../../../features/documents/fil
 import { categoryGroups } from '../../../features/today/labels';
 import { requestTranslator } from '../../../i18n/server';
 import { formatDate } from '../../../lib/format';
-import { PlusIcon } from '../../../components/icons';
+import { PlusIcon, UploadIcon } from '../../../components/icons';
 import { DocumentsView } from './documents-view';
 
 export default async function DocumentsPage({
@@ -25,13 +25,22 @@ export default async function DocumentsPage({
         <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">
           {t('documents.title')}
         </h1>
-        <Link
-          href="/documents/new"
-          className="inline-flex items-center gap-2 rounded-full bg-accent px-4 py-2.5 text-sm font-medium text-paper shadow-[0_10px_24px_-12px_rgb(47_107_95/0.9)] transition hover:-translate-y-px hover:brightness-110"
-        >
-          <PlusIcon className="size-4" />
-          {t('documents.new')}
-        </Link>
+        <div className="flex items-center gap-2">
+          <Link
+            href="/documents/import"
+            className="inline-flex items-center gap-2 rounded-full border border-line bg-surface px-4 py-2.5 text-sm font-medium transition hover:-translate-y-px hover:border-ink/30"
+          >
+            <UploadIcon className="size-4" />
+            {t('documents.import')}
+          </Link>
+          <Link
+            href="/documents/new"
+            className="inline-flex items-center gap-2 rounded-full bg-accent px-4 py-2.5 text-sm font-medium text-paper shadow-[0_10px_24px_-12px_rgb(47_107_95/0.9)] transition hover:-translate-y-px hover:brightness-110"
+          >
+            <PlusIcon className="size-4" />
+            {t('documents.new')}
+          </Link>
+        </div>
       </div>
       <DocumentsView
         key={query}

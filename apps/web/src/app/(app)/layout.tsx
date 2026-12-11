@@ -27,7 +27,11 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
     { href: '/documents', label: t('nav.documents') },
   ];
   const commands = buildCommands({
-    pages: [...pages, { href: '/documents/new', label: t('assistant.upload') }],
+    pages: [
+      ...pages,
+      { href: '/documents/new', label: t('assistant.upload') },
+      { href: '/documents/import', label: t('assistant.import') },
+    ],
     documents,
     deadlines: deadlines.filter((deadline) => !deadline.completed),
   });
