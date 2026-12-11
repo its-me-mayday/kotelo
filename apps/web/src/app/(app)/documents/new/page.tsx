@@ -1,10 +1,17 @@
 import { redirect } from 'next/navigation';
-import { loadHomes, loadMembers, loadViewer } from '../../../../adapters/supabase/readers';
+import {
+  loadContracts,
+  loadHomes,
+  loadMembers,
+  loadViewer,
+} from '../../../../adapters/supabase/readers';
+import { isActive } from '../../../../features/house/contracts';
+import { isoDateIn } from '../../../../lib/format';
 import { contractEditorLabels } from '../../../../features/house/contract-labels';
 import { canContribute } from '../../../../features/documents/detail';
 import { visibilities } from '../../../../features/documents/filter';
 import { categoryGroups } from '../../../../features/today/labels';
-import { requestLocale, requestTranslator } from '../../../../i18n/server';
+import { appTimeZone, requestLocale, requestTranslator } from '../../../../i18n/server';
 import { UploadForm } from './upload-form';
 
 const problems = [
@@ -20,13 +27,15 @@ const problems = [
 const failures = ['forbidden', 'database', 'storage', 'missing'] as const;
 
 export default async function NewDocumentPage() {
-  const [viewer, members, homes, { t }, locale] = await Promise.all([
+  const [viewer, members, homes, contracts, { t }, locale] = await Promise.all([
     loadViewer(),
     loadMembers(),
     loadHomes(),
+    loadContracts(),
     requestTranslator(),
     requestLocale(),
   ]);
+  const today = isoDateIn(new Date(), appTimeZone());
   const membership = viewer?.membership ?? null;
   if (membership === null || !canContribute(membership)) {
     redirect('/documents');
@@ -42,6 +51,8 @@ export default async function NewDocumentPage() {
         viewerId={membership.memberId}
         members={members}
         homes={homes}
+        contracts={contracts.filter((contract) => isActive(contract, today))}
+        today={today}
         locale={locale}
         labels={{
           drop: t('upload.drop'),
@@ -118,6 +129,11 @@ export default async function NewDocumentPage() {
             toggle: t('contract.form.toggle'),
             hint: t('contract.form.hint'),
             invalid: t('contract.form.invalid'),
+            terminate: t('contract.form.terminate'),
+            terminateHint: t('contract.form.terminateHint'),
+            terminateWhich: t('contract.form.terminateWhich'),
+            terminateOn: t('contract.form.terminateOn'),
+            noMatch: t('contract.form.noMatch'),
           },
           failures: Object.fromEntries(
             failures.map((failure) => [failure, t(`failure.${failure}`)]),

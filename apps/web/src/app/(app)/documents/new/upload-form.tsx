@@ -40,7 +40,12 @@ import {
   type ContractFields,
 } from '../../../../features/house/contract-fields';
 import type { ContractLabels } from '../../../../features/house/contract-labels';
-import { recurrenceOf, type Home } from '../../../../features/house/contracts';
+import {
+  matchContract,
+  recurrenceOf,
+  type Contract,
+  type Home,
+} from '../../../../features/house/contracts';
 import type { Recurrence } from '../../../../features/today/schedule';
 import type { Locale } from '../../../../i18n/i18n';
 import { formatDate, formatMoney } from '../../../../lib/format';
@@ -100,6 +105,11 @@ interface Labels {
     readonly toggle: string;
     readonly hint: string;
     readonly invalid: string;
+    readonly terminate: string;
+    readonly terminateHint: string;
+    readonly terminateWhich: string;
+    readonly terminateOn: string;
+    readonly noMatch: string;
   };
 }
 
@@ -165,12 +175,16 @@ export function UploadForm({
   viewerId,
   members,
   homes,
+  contracts,
+  today,
   locale,
   labels,
 }: {
   viewerId: string;
   members: readonly FamilyMember[];
   homes: readonly Home[];
+  contracts: readonly Contract[];
+  today: string;
   locale: Locale;
   labels: Labels;
 }) {
@@ -198,6 +212,10 @@ export function UploadForm({
   const [deadlineAutoPay, setDeadlineAutoPay] = useState(false);
   const [withContract, setWithContract] = useState(false);
   const [contract, setContract] = useState<ContractFields>(emptyContractFields);
+  const [terminating, setTerminating] = useState(false);
+  const [terminateContract, setTerminateContract] = useState('');
+  const [terminateOn, setTerminateOn] = useState('');
+  const [unmatched, setUnmatched] = useState(false);
   const [reading, setReading] = useState<Reading>({ status: 'idle' });
   const filled = reading.status === 'done' ? 'animate-filled' : '';
 
@@ -284,6 +302,19 @@ export function UploadForm({
       proposal.contract === null
         ? null
         : contractFieldsFrom(proposal.contract, homes, proposal.subjectId ?? viewerId);
+    const closing = proposal.contract?.terminatesOn ?? null;
+    if (proposal.contract !== null && closing !== null) {
+      const target = matchContract(proposal.contract, contracts, today);
+      setTerminating(true);
+      setTerminateContract(target?.id ?? '');
+      setTerminateOn(closing);
+      setUnmatched(target === null);
+      setWithContract(false);
+      setContract(emptyContractFields);
+      return;
+    }
+    setTerminating(false);
+    setTerminateContract('');
     setWithContract(fields !== null);
     setContract(fields ?? emptyContractFields);
     const installment = proposal.contract?.installment ?? null;
@@ -799,13 +830,82 @@ export function UploadForm({
           )}
         </section>
 
-        <section className="animate-rise space-y-3" style={{ '--i': 10 }}>
+        {contracts.length > 0 && (
+          <section className="animate-rise space-y-3" style={{ '--i': 10 }}>
+            <label className="flex cursor-pointer items-center gap-3 rounded-2xl border border-line bg-surface p-4 transition hover:border-ink/30">
+              <input
+                type="checkbox"
+                checked={terminating}
+                onChange={(event) => {
+                  setTerminating(event.target.checked);
+                  if (event.target.checked) {
+                    setWithContract(false);
+                  }
+                }}
+                className="size-4 accent-[var(--color-accent)]"
+              />
+              <span className="min-w-0 flex-1">
+                <span className="block text-sm font-medium">{labels.contract.terminate}</span>
+                <span className="block text-xs text-muted">{labels.contract.terminateHint}</span>
+              </span>
+            </label>
+            {terminating && (
+              <div
+                className={`animate-rise grid gap-3 rounded-2xl bg-warn-soft/60 p-4 sm:grid-cols-[2fr_1fr] ${filled}`}
+              >
+                <label className="block text-xs text-muted">
+                  {labels.contract.terminateWhich}
+                  <select
+                    name="terminateContract"
+                    value={terminateContract}
+                    required
+                    onChange={(event) => {
+                      setTerminateContract(event.target.value);
+                      setUnmatched(false);
+                    }}
+                    className={`${inputClass} mt-1`}
+                  >
+                    <option value="" disabled>
+                      {labels.contract.none}
+                    </option>
+                    {contracts.map((item) => (
+                      <option key={item.id} value={item.id}>
+                        {labels.contract.kinds[item.kind]} · {item.provider}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label className="block text-xs text-muted">
+                  {labels.contract.terminateOn}
+                  <input
+                    type="date"
+                    name="terminateOn"
+                    value={terminateOn}
+                    required
+                    onChange={(event) => {
+                      setTerminateOn(event.target.value);
+                    }}
+                    className={`${inputClass} mt-1`}
+                  />
+                </label>
+                {unmatched && (
+                  <p className="text-xs text-warn sm:col-span-2">{labels.contract.noMatch}</p>
+                )}
+              </div>
+            )}
+          </section>
+        )}
+
+        <section className="animate-rise space-y-3" style={{ '--i': 11 }}>
           <label className="flex cursor-pointer items-center gap-3 rounded-2xl border border-line bg-surface p-4 transition hover:border-ink/30">
             <input
               type="checkbox"
               checked={withContract}
               onChange={(event) => {
                 setWithContract(event.target.checked);
+                if (event.target.checked) {
+                  setTerminating(false);
+                }
               }}
               className="size-4 accent-[var(--color-accent)]"
             />
@@ -843,7 +943,7 @@ export function UploadForm({
           </p>
         )}
 
-        <div className="animate-rise flex items-center gap-3 pt-2" style={{ '--i': 11 }}>
+        <div className="animate-rise flex items-center gap-3 pt-2" style={{ '--i': 12 }}>
           <button
             type="submit"
             disabled={pending}

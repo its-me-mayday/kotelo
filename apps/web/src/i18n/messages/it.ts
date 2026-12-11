@@ -268,4 +268,12 @@ export const it: Readonly<Record<MessageKey, string>> = {
   'house.until': 'attivo fino al {date}',
   'house.noContracts':
     'Ancora nessun contratto qui: carica una bolletta o un contratto e Oiva lo mette al suo posto.',
+  'contract.terminated': 'Disdetto: resta attivo fino al {date}.',
+  'contract.terminationLetter': 'Vedi la disdetta',
+  'contract.form.terminate': 'Chiude un contratto esistente',
+  'contract.form.terminateHint':
+    'È una disdetta o un recesso: Oiva chiude il contratto alla data indicata.',
+  'contract.form.terminateWhich': 'Quale contratto',
+  'contract.form.terminateOn': 'Attivo fino al',
+  'contract.form.noMatch': 'Non ho trovato il contratto: sceglilo tu.',
 };

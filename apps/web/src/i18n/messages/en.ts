@@ -266,6 +266,13 @@ export const en = {
   'house.until': 'active until {date}',
   'house.noContracts':
     'No contracts here yet: upload a bill or a contract and Oiva puts it in place.',
+  'contract.terminated': 'Cancelled: stays active until {date}.',
+  'contract.terminationLetter': 'See the letter',
+  'contract.form.terminate': 'Closes an existing contract',
+  'contract.form.terminateHint': 'It is a cancellation: Oiva closes the contract on the given day.',
+  'contract.form.terminateWhich': 'Which contract',
+  'contract.form.terminateOn': 'Active until',
+  'contract.form.noMatch': 'I could not find the contract: pick it yourself.',
 } as const;
 
 export type MessageKey = keyof typeof en;

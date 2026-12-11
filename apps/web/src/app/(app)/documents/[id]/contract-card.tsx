@@ -1,5 +1,7 @@
+import Link from 'next/link';
 import { ContractIcon } from '../../../../components/contract-icon';
 import {
+  lastDayOf,
   upcomingInstallments,
   type Contract,
   type Home,
@@ -37,7 +39,7 @@ export function ContractCard({
       amountCents: contract.installmentCents,
       frequency: contract.frequency,
       nextDueOn: contract.nextDueOn,
-      endsOn: contract.endsOn,
+      endsOn: lastDayOf(contract) ?? contract.endsOn,
     },
     6,
   );
@@ -54,6 +56,7 @@ export function ContractCard({
   const terms = [
     contract.autoRenew ? t('contract.autoRenew') : t('contract.noAutoRenew'),
     contract.noticeDays === null ? null : t('contract.notice', { days: contract.noticeDays }),
+    contract.paymentMethod === null ? null : t(`contract.paymentMethod.${contract.paymentMethod}`),
     contract.installments === null
       ? null
       : t('contract.installments', { count: contract.installments }),
@@ -76,6 +79,23 @@ export function ContractCard({
           {place !== null && <p className="text-sm text-muted">{place}</p>}
         </div>
       </header>
+
+      {contract.terminatedOn !== null && (
+        <p className="rounded-xl bg-warn-soft px-4 py-3 text-sm text-warn">
+          {t('contract.terminated', { date: formatDate(locale, contract.terminatedOn) })}
+          {contract.terminationDocumentId !== null && (
+            <>
+              {' '}
+              <Link
+                href={`/documents/${contract.terminationDocumentId}`}
+                className="font-medium underline underline-offset-2"
+              >
+                {t('contract.terminationLetter')}
+              </Link>
+            </>
+          )}
+        </p>
+      )}
 
       {contract.installmentCents !== null && contract.frequency !== null && (
         <p className="text-2xl font-semibold tabular-nums">
