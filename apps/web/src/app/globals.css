@@ -1,36 +1,51 @@
 @import 'tailwindcss';
 
 @theme {
-  --color-paper: #f6f5f1;
-  --color-surface: #ffffff;
-  --color-ink: #1c1c1a;
-  --color-muted: #75746c;
-  --color-line: #e7e5dd;
-  --color-accent: #2f6b5f;
-  --color-accent-soft: #e3efeb;
-  --color-warn: #b4532a;
-  --color-warn-soft: #f7e7de;
+  --color-paper: #f3efe6;
+  --color-surface: #fbf9f4;
+  --color-ink: #2e2c27;
+  --color-muted: #858072;
+  --color-line: #e4ddcf;
+  --color-accent: #4f6f60;
+  --color-accent-soft: #e4ebe2;
+  --color-warn: #a8603f;
+  --color-warn-soft: #f3e4d8;
+  --color-moss: #8a9a7b;
   --font-sans: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
-  --radius-card: 1.25rem;
+  --font-display: 'Iowan Old Style', 'Palatino Linotype', Palatino, ui-serif, Georgia, serif;
+  --radius-card: 1.5rem;
   --ease-out-soft: cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --color-paper: #121211;
-    --color-surface: #1b1b19;
-    --color-ink: #f2f1ec;
-    --color-muted: #9c9b92;
-    --color-line: #2b2b28;
-    --color-accent: #7cc2b0;
-    --color-accent-soft: #1e2f2a;
-    --color-warn: #e8956b;
-    --color-warn-soft: #34231b;
+    --color-paper: #141a17;
+    --color-surface: #1b221e;
+    --color-ink: #ebe6da;
+    --color-muted: #9a9a8b;
+    --color-line: #2a332d;
+    --color-accent: #9dbba9;
+    --color-accent-soft: #223029;
+    --color-warn: #d9a07f;
+    --color-warn-soft: #33261f;
+    --color-moss: #6f8166;
   }
 }
 
 html {
-  background: var(--color-paper);
+  background:
+    radial-gradient(
+      60rem 40rem at 50% -10%,
+      color-mix(in oklab, var(--color-moss) 14%, transparent),
+      transparent 70%
+    ),
+    radial-gradient(
+      40rem 30rem at 100% 100%,
+      color-mix(in oklab, var(--color-warn) 6%, transparent),
+      transparent 70%
+    ),
+    var(--color-paper);
+  background-attachment: fixed;
   color: var(--color-ink);
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
@@ -185,5 +200,46 @@ html {
   *::after {
     animation: none !important;
     transition: none !important;
+  }
+}
+
+.font-display {
+  font-family: var(--font-display);
+  letter-spacing: -0.01em;
+}
+
+@keyframes breathe {
+  0%,
+  100% {
+    scale: 1;
+  }
+  50% {
+    scale: 1.035;
+  }
+}
+
+.animate-breathe {
+  animation: breathe 7s ease-in-out infinite;
+}
+
+@keyframes enso {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0.08;
+  }
+}
+
+.enso {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 0.08;
+  animation: enso 2.4s var(--ease-out-soft) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-breathe,
+  .enso {
+    animation: none;
   }
 }
