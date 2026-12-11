@@ -21,6 +21,8 @@
     "security:audit": "node tools/bin/audit.ts",
     "security:scan": "sh tools/security-scan.sh",
     "verify": "pnpm format:check && pnpm check:comments && pnpm check:boundaries && pnpm check:dependencies && pnpm security:audit && pnpm typecheck && pnpm lint && pnpm test:coverage",
+    "report": "node tools/bin/report.ts",
+    "report:serve": "node tools/bin/serve.ts reports",
     "prepare": "git config core.hooksPath .githooks"
   },
   "devDependencies": {
