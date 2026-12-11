@@ -1,5 +1,6 @@
 import type { Membership, StoredFile } from '../../features/documents/detail';
 import { objectPath, type DocumentDraft } from '../../features/documents/draft';
+import type { DeadlineDraft } from '../../features/today/deadline-draft';
 import { supabaseServerClient } from './server-client';
 
 export type WriteOutcome =
@@ -80,4 +81,27 @@ export const deleteDocument = async (
     return { ok: false, reason: 'database' };
   }
   return { ok: true, id };
+};
+
+export const createDeadline = async (
+  membership: Membership,
+  documentId: string,
+  deadline: DeadlineDraft,
+): Promise<WriteOutcome> => {
+  const supabase = await supabaseServerClient();
+  const inserted = await supabase
+    .from('deadlines')
+    .insert({
+      family_id: membership.familyId,
+      document_id: documentId,
+      created_by: membership.memberId,
+      title: deadline.title,
+      due_on: deadline.dueOn,
+      amount_cents: deadline.amountCents,
+    })
+    .select('id')
+    .single<{ id: string }>();
+  return inserted.error === null
+    ? { ok: true, id: inserted.data.id }
+    : { ok: false, reason: 'database' };
 };

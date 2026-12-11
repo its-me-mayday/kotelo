@@ -16,7 +16,16 @@ vi.mock('./server-client', () => ({
       from: (table: string) => ({
         insert: (rows: unknown) => {
           state.calls.push(`${table}.insert ${JSON.stringify(rows)}`);
-          return outcome(`${table}.insert`);
+          return Object.assign(outcome(`${table}.insert`), {
+            select: () => ({
+              single: () =>
+                Promise.resolve(
+                  state.failures.has(`${table}.insert`)
+                    ? { error: { message: 'x' }, data: null }
+                    : { error: null, data: { id: 'deadline-1' } },
+                ),
+            }),
+          });
         },
         delete: () => ({
           eq: (_column: string, value: string) => {
@@ -47,7 +56,7 @@ vi.mock('./server-client', () => ({
     }),
 }));
 
-const { createDocument, deleteDocument } = await import('./writers');
+const { createDeadline, createDocument, deleteDocument } = await import('./writers');
 
 const membership = { memberId: 'm-luca', familyId: 'fam', role: 'owner' as const };
 
@@ -140,5 +149,36 @@ describe('deleteDocument', () => {
   it('reports a database error', async () => {
     state.failures.add('documents.delete');
     expect(await deleteDocument('d1', null)).toEqual({ ok: false, reason: 'database' });
+  });
+});
+
+describe('createDeadline', () => {
+  beforeEach(() => {
+    state.calls.length = 0;
+    state.failures.clear();
+  });
+
+  it('adds a deadline linked to the document', async () => {
+    expect(
+      await createDeadline(membership, 'doc-1', {
+        title: 'Pagare la bolletta',
+        dueOn: '2026-12-20',
+        amountCents: 8735,
+      }),
+    ).toEqual({ ok: true, id: 'deadline-1' });
+    expect(state.calls[0]).toBe(
+      'deadlines.insert {"family_id":"fam","document_id":"doc-1","created_by":"m-luca","title":"Pagare la bolletta","due_on":"2026-12-20","amount_cents":8735}',
+    );
+  });
+
+  it('reports a refused deadline', async () => {
+    state.failures.add('deadlines.insert');
+    expect(
+      await createDeadline(membership, 'doc-1', {
+        title: 'x',
+        dueOn: '2026-12-20',
+        amountCents: null,
+      }),
+    ).toEqual({ ok: false, reason: 'database' });
   });
 });
