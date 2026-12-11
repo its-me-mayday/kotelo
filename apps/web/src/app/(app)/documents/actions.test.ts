@@ -11,9 +11,24 @@ const state = vi.hoisted(() => {
     created: [] as unknown[],
     deleted: [] as string[],
     outcome: initial(),
+    deadlineOutcome: initial(),
+    deadlines: [] as unknown[],
+    readings: [] as unknown[],
     redirects: [] as string[],
   };
 });
+
+vi.mock('../../../adapters/anthropic/document-reader', () => ({
+  readDocument: (input: unknown) => {
+    state.readings.push(input);
+    return Promise.resolve({ ok: false, reason: 'unavailable' });
+  },
+}));
+
+vi.mock('../../../i18n/server', () => ({
+  requestLocale: () => Promise.resolve('it'),
+  appTimeZone: () => 'Europe/Rome',
+}));
 
 vi.mock('../../../adapters/supabase/readers', () => ({
   loadViewer: () =>
@@ -35,6 +50,10 @@ vi.mock('../../../adapters/supabase/writers', () => ({
     state.deleted.push(id);
     return Promise.resolve(state.outcome);
   },
+  createDeadline: (_membership: Membership, documentId: string, deadline: unknown) => {
+    state.deadlines.push({ documentId, deadline });
+    return Promise.resolve(state.deadlineOutcome);
+  },
 }));
 
 vi.mock('next/navigation', () => ({
@@ -43,7 +62,7 @@ vi.mock('next/navigation', () => ({
   },
 }));
 
-const { removeDocument, uploadDocument } = await import('./actions');
+const { readWithOiva, removeDocument, saveDocument, uploadDocument } = await import('./actions');
 
 const owner: Membership = { memberId: 'm-luca', familyId: 'fam', role: 'owner' };
 
@@ -65,8 +84,51 @@ describe('uploadDocument', () => {
   beforeEach(() => {
     state.membership = owner;
     state.created.length = 0;
+    state.deleted.length = 0;
+    state.deadlines.length = 0;
     state.redirects.length = 0;
     state.outcome = { ok: true, id: 'new-doc' };
+    state.deadlineOutcome = { ok: true, id: 'deadline-1' };
+  });
+
+  it('adds the deadline proposed with the document', async () => {
+    const result = await saveDocument(
+      uploadForm({
+        withDeadline: 'on',
+        deadlineTitle: 'Pagare la bolletta',
+        deadlineDueOn: '2026-12-20',
+        deadlineAmount: '87,35',
+      }),
+    );
+
+    expect(result).toEqual({ ok: true, id: 'new-doc' });
+    expect(state.deadlines).toEqual([
+      {
+        documentId: 'new-doc',
+        deadline: { title: 'Pagare la bolletta', dueOn: '2026-12-20', amountCents: 8735 },
+      },
+    ]);
+  });
+
+  it('rejects an incomplete deadline before saving anything', async () => {
+    const result = await saveDocument(uploadForm({ withDeadline: 'on', deadlineTitle: '' }));
+
+    expect(result).toEqual({
+      ok: false,
+      state: { errors: { deadline: 'invalid' }, failure: null },
+    });
+    expect(state.created).toEqual([]);
+  });
+
+  it('removes the document again when its deadline cannot be added', async () => {
+    state.deadlineOutcome = { ok: false, reason: 'database' };
+
+    const result = await saveDocument(
+      uploadForm({ withDeadline: 'on', deadlineTitle: 'Pagare', deadlineDueOn: '2026-12-20' }),
+    );
+
+    expect(result).toEqual({ ok: false, state: { errors: {}, failure: 'database' } });
+    expect(state.deleted).toEqual(['new-doc']);
   });
 
   it('stores a valid document and opens it', async () => {
@@ -177,5 +239,42 @@ describe('removeDocument', () => {
     expect(await removeDocument({ failure: null }, removeForm('d1'))).toEqual({
       failure: 'storage',
     });
+  });
+});
+
+describe('readWithOiva', () => {
+  beforeEach(() => {
+    state.membership = owner;
+    state.readings.length = 0;
+  });
+
+  it('sends the file with the family and the language to the reader', async () => {
+    const form = new FormData();
+    form.set('file', new File(['%PDF'], 'scan.pdf', { type: '' }));
+
+    expect(await readWithOiva(form)).toEqual({ ok: false, reason: 'unavailable' });
+    expect(state.readings[0]).toMatchObject({
+      type: 'application/pdf',
+      locale: 'it',
+      members: [{ displayName: 'Luca' }, { displayName: 'Edoardo' }],
+    });
+  });
+
+  it('refuses requests without a file or a family', async () => {
+    expect(await readWithOiva(new FormData())).toEqual({ ok: false, reason: 'forbidden' });
+    state.membership = null;
+    const form = new FormData();
+    form.set('file', new File(['x'], 'a.pdf'));
+    expect(await readWithOiva(form)).toEqual({ ok: false, reason: 'forbidden' });
+    expect(state.readings).toEqual([]);
+  });
+
+  it('reads blobs without a name', async () => {
+    const form = new FormData();
+    form.set('file', new Blob(['x'], { type: 'image/png' }));
+
+    await readWithOiva(form);
+
+    expect(state.readings[0]).toMatchObject({ type: 'image/png' });
   });
 });

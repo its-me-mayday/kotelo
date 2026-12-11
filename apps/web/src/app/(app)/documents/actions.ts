@@ -1,38 +1,111 @@
 'use server';
 
 import { redirect } from 'next/navigation';
+import { readDocument, type ReadingOutcome } from '../../../adapters/anthropic/document-reader';
 import { loadDocument, loadMembers, loadViewer } from '../../../adapters/supabase/readers';
-import { createDocument, deleteDocument } from '../../../adapters/supabase/writers';
-import { canContribute, canEditDocument } from '../../../features/documents/detail';
-import { readDraftForm, validateDraft, type DraftErrors } from '../../../features/documents/draft';
+import { createDeadline, createDocument, deleteDocument } from '../../../adapters/supabase/writers';
+import {
+  canContribute,
+  canEditDocument,
+  type Membership,
+} from '../../../features/documents/detail';
+import {
+  fileTypeOf,
+  readDraftForm,
+  validateDraft,
+  type DraftErrors,
+  type DraftProblem,
+} from '../../../features/documents/draft';
+import { readDeadlineForm } from '../../../features/today/deadline-draft';
+import { appTimeZone, requestLocale } from '../../../i18n/server';
+import { isoDateIn } from '../../../lib/format';
 
 export type ActionFailure = 'forbidden' | 'database' | 'storage' | 'missing';
 
 export interface UploadState {
-  readonly errors: DraftErrors;
+  readonly errors: DraftErrors & { readonly deadline?: DraftProblem };
   readonly failure: ActionFailure | null;
 }
 
-export async function uploadDocument(_previous: UploadState, form: FormData): Promise<UploadState> {
+export type SaveOutcome =
+  { readonly ok: true; readonly id: string } | { readonly ok: false; readonly state: UploadState };
+
+const contributor = async (): Promise<Membership | null> => {
   const viewer = await loadViewer();
   const membership = viewer?.membership ?? null;
-  if (membership === null || !canContribute(membership)) {
-    return { errors: {}, failure: 'forbidden' };
+  return membership !== null && canContribute(membership) ? membership : null;
+};
+
+const refused = (failure: ActionFailure): SaveOutcome => ({
+  ok: false,
+  state: { errors: {}, failure },
+});
+
+export async function saveDocument(form: FormData): Promise<SaveOutcome> {
+  const membership = await contributor();
+  if (membership === null) {
+    return refused('forbidden');
   }
   const members = await loadMembers();
   const result = validateDraft(
     readDraftForm(form),
     members.map((member) => member.id),
   );
+  const deadline = readDeadlineForm(form);
   const content = form.get('file');
-  if (!result.ok || !(content instanceof Blob)) {
-    return { errors: result.ok ? { file: 'required' } : result.errors, failure: null };
+  if (!result.ok || deadline === undefined || !(content instanceof Blob)) {
+    const errors = result.ok ? {} : result.errors;
+    return {
+      ok: false,
+      state: {
+        errors: {
+          ...errors,
+          ...(content instanceof Blob ? {} : { file: 'required' as const }),
+          ...(deadline === undefined ? { deadline: 'invalid' as const } : {}),
+        },
+        failure: null,
+      },
+    };
   }
-  const outcome = await createDocument(membership, result.draft, content);
-  if (!outcome.ok) {
-    return { errors: {}, failure: outcome.reason };
+  const created = await createDocument(membership, result.draft, content);
+  if (!created.ok) {
+    return refused(created.reason);
   }
-  redirect(`/documents/${outcome.id}`);
+  if (deadline !== null) {
+    const scheduled = await createDeadline(membership, created.id, deadline);
+    if (!scheduled.ok) {
+      await deleteDocument(created.id, null);
+      return refused(scheduled.reason);
+    }
+  }
+  return { ok: true, id: created.id };
+}
+
+export async function uploadDocument(_previous: UploadState, form: FormData): Promise<UploadState> {
+  const saved = await saveDocument(form);
+  if (!saved.ok) {
+    return saved.state;
+  }
+  redirect(`/documents/${saved.id}`);
+}
+
+export type OivaReading = ReadingOutcome | { readonly ok: false; readonly reason: 'forbidden' };
+
+export async function readWithOiva(form: FormData): Promise<OivaReading> {
+  const membership = await contributor();
+  const file = form.get('file');
+  if (membership === null || !(file instanceof Blob)) {
+    return { ok: false, reason: 'forbidden' };
+  }
+  const [members, locale] = await Promise.all([loadMembers(), requestLocale()]);
+  const name = file instanceof File ? file.name : '';
+  return readDocument({
+    bytes: new Uint8Array(await file.arrayBuffer()),
+    type: fileTypeOf({ name, size: file.size, type: file.type }),
+    members,
+    locale,
+    today: isoDateIn(new Date(), appTimeZone()),
+  });
 }
 
 export interface RemoveState {
