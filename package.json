@@ -14,7 +14,8 @@
     "typecheck": "pnpm -r run typecheck",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "verify": "pnpm format:check && pnpm typecheck && pnpm lint && pnpm test:coverage"
+    "check:comments": "node tools/bin/check-comments.ts",
+    "verify": "pnpm format:check && pnpm check:comments && pnpm typecheck && pnpm lint && pnpm test:coverage"
   },
   "devDependencies": {
     "prettier": "^3.10.2"
