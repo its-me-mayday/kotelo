@@ -1,3 +1,4 @@
+import type { Contract, ContractKind, Frequency, Home } from '../../features/house/contracts';
 import {
   readStoredFile,
   type DocumentDetail,
@@ -91,4 +92,61 @@ export const toFamilyMember = (row: MemberRow): FamilyMember => ({
   id: row.id,
   displayName: row.display_name,
   hasAccount: row.user_id !== null,
+});
+
+export interface HomeRow {
+  readonly id: string;
+  readonly name: string;
+  readonly address: string | null;
+  readonly is_primary: boolean;
+}
+
+export const toHome = (row: HomeRow): Home => ({
+  id: row.id,
+  name: row.name,
+  address: row.address,
+  isPrimary: row.is_primary,
+});
+
+export const contractColumns =
+  'id, document_id, home_id, member_id, kind, provider, reference, starts_on, ends_on, auto_renew, notice_days, installment_cents, frequency, installments, next_due_on, highlights, documents!contracts_document_fkey(title)';
+
+export interface ContractRow {
+  readonly id: string;
+  readonly document_id: string;
+  readonly home_id: string | null;
+  readonly member_id: string | null;
+  readonly kind: ContractKind;
+  readonly provider: string;
+  readonly reference: string | null;
+  readonly starts_on: string | null;
+  readonly ends_on: string | null;
+  readonly auto_renew: boolean;
+  readonly notice_days: number | null;
+  readonly installment_cents: number | string | null;
+  readonly frequency: Frequency | null;
+  readonly installments: number | null;
+  readonly next_due_on: string | null;
+  readonly highlights: readonly string[] | null;
+  readonly documents: { readonly title: string } | null;
+}
+
+export const toContract = (row: ContractRow): Contract => ({
+  id: row.id,
+  documentId: row.document_id,
+  documentTitle: row.documents?.title ?? '',
+  homeId: row.home_id,
+  memberId: row.member_id,
+  kind: row.kind,
+  provider: row.provider,
+  reference: row.reference,
+  startsOn: row.starts_on,
+  endsOn: row.ends_on,
+  autoRenew: row.auto_renew,
+  noticeDays: row.notice_days,
+  installmentCents: row.installment_cents === null ? null : Number(row.installment_cents),
+  frequency: row.frequency,
+  installments: row.installments,
+  nextDueOn: row.next_due_on,
+  highlights: row.highlights ?? [],
 });

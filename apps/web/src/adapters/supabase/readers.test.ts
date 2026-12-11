@@ -18,7 +18,10 @@ const builder = (table: string) => {
       state.calls.push(`${table}.select(${columns.split(',')[0] ?? ''})`);
       return chain;
     },
-    eq: () => chain,
+    eq: (column: string, value: string) => {
+      state.calls.push(`${table}.eq(${column},${value})`);
+      return chain;
+    },
     is: () => chain,
     limit: () => chain,
     order: () => chain,
@@ -47,8 +50,16 @@ vi.mock('./server-client', () => ({
     }),
 }));
 
-const { fileLinks, loadDeadlines, loadDocument, loadDocuments, loadMembers, loadViewer } =
-  await import('./readers');
+const {
+  fileLinks,
+  loadContracts,
+  loadDeadlines,
+  loadDocument,
+  loadDocuments,
+  loadHomes,
+  loadMembers,
+  loadViewer,
+} = await import('./readers');
 
 describe('readers', () => {
   beforeEach(() => {
@@ -208,5 +219,60 @@ describe('readers', () => {
     state.signed.push({ error: { message: 'denied' }, data: { signedUrl: '' } });
 
     expect(await fileLinks('f/d/a.pdf', 'a.pdf')).toBeNull();
+  });
+
+  it('loads the homes', async () => {
+    state.results.set('homes', {
+      data: [{ id: 'h1', name: 'Casa', address: null, is_primary: true }],
+      error: null,
+    });
+
+    expect(await loadHomes()).toEqual([{ id: 'h1', name: 'Casa', address: null, isPrimary: true }]);
+  });
+
+  it('loads contracts, all or for one document', async () => {
+    state.results.set('contracts', {
+      data: [
+        {
+          id: 'c1',
+          document_id: 'd1',
+          home_id: 'h1',
+          member_id: null,
+          kind: 'gas',
+          provider: 'Gas Nord',
+          reference: null,
+          starts_on: null,
+          ends_on: null,
+          auto_renew: true,
+          notice_days: null,
+          installment_cents: '11240',
+          frequency: 'bimonthly',
+          installments: null,
+          next_due_on: null,
+          highlights: null,
+          documents: null,
+        },
+      ],
+      error: null,
+    });
+
+    expect(await loadContracts()).toEqual([
+      expect.objectContaining({
+        provider: 'Gas Nord',
+        installmentCents: 11240,
+        highlights: [],
+        documentTitle: '',
+      }),
+    ]);
+    await loadContracts('d1');
+    expect(state.calls).toContain('contracts.eq(document_id,d1)');
+  });
+
+  it('fails loudly when homes or contracts cannot be loaded', async () => {
+    state.results.set('homes', { data: null, error: { message: 'no' } });
+    state.results.set('contracts', { data: null, error: { message: 'no' } });
+
+    await expect(loadHomes()).rejects.toThrow('homes could not be loaded: no');
+    await expect(loadContracts()).rejects.toThrow('contracts could not be loaded: no');
   });
 });

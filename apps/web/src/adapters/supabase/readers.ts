@@ -6,18 +6,24 @@ import type {
   MemberRole,
 } from '../../features/documents/detail';
 import type { DocumentSummary } from '../../features/documents/filter';
+import type { Contract, Home } from '../../features/house/contracts';
 import type { Deadline } from '../../features/today/schedule';
 import {
+  contractColumns,
   deadlineColumns,
   documentColumns,
   documentDetailColumns,
+  toContract,
   toDeadline,
   toDocumentDetail,
   toDocumentSummary,
   toFamilyMember,
+  toHome,
+  type ContractRow,
   type DeadlineRow,
   type DocumentDetailRow,
   type DocumentRow,
+  type HomeRow,
   type MemberRow,
 } from './mappers';
 import { supabaseServerClient } from './server-client';
@@ -131,3 +137,30 @@ export const fileLinks = async (path: string, name: string): Promise<FileLinks |
   }
   return { view: view.data.signedUrl, download: download.data.signedUrl };
 };
+
+export const loadHomes = cache(async (): Promise<Home[]> => {
+  const supabase = await supabaseServerClient();
+  const { data, error } = await supabase
+    .from('homes')
+    .select('id, name, address, is_primary')
+    .order('created_at')
+    .overrideTypes<HomeRow[], { merge: false }>();
+  if (error !== null) {
+    throw new Error(`homes could not be loaded: ${error.message}`);
+  }
+  return data.map(toHome);
+});
+
+export const loadContracts = cache(async (documentId?: string): Promise<Contract[]> => {
+  const supabase = await supabaseServerClient();
+  const query = supabase.from('contracts').select(contractColumns);
+  const { data, error } = await (
+    documentId === undefined ? query : query.eq('document_id', documentId)
+  )
+    .order('created_at')
+    .overrideTypes<ContractRow[], { merge: false }>();
+  if (error !== null) {
+    throw new Error(`contracts could not be loaded: ${error.message}`);
+  }
+  return data.map(toContract);
+});
