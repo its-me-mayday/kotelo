@@ -10,26 +10,17 @@ import {
   type LinkOutcome,
 } from '../../../adapters/supabase/writers';
 import type { Membership } from '../../../features/documents/detail';
+import type { FamilyFailure } from '../../../features/family/labels';
+import type { FamilyState } from '../../../features/family/state';
 import {
   canManageFamily,
   linkRow,
   readLinkForm,
   readPersonForm,
-  type PersonProblem,
 } from '../../../features/family/person-draft';
 import { isMinorOn } from '../../../features/family/relations';
 import { appTimeZone } from '../../../i18n/server';
 import { isoDateIn } from '../../../lib/format';
-
-export type FamilyFailure = 'forbidden' | 'database' | 'rejected';
-
-export interface FamilyState {
-  readonly errors: { readonly name?: PersonProblem; readonly birthDate?: PersonProblem };
-  readonly failure: FamilyFailure | null;
-  readonly saved: number;
-}
-
-export const initialFamilyState: FamilyState = { errors: {}, failure: null, saved: 0 };
 
 const manager = async (): Promise<Membership | null> => {
   const viewer = await loadViewer();

@@ -335,7 +335,7 @@ export const en = {
   'family.person.children': 'Children',
   'family.person.guardians': 'Looked after by',
   'family.person.noLinks': 'No relations yet.',
-  'family.person.guardianEnds': 'Guardianship ends at 18, on {date}.',
+  'family.person.guardianEnds': 'Guardianship ends at 18: {date}.',
   'family.person.remove': 'Remove',
   'family.person.addLink': 'Add a relation',
   'family.link.is': 'is',

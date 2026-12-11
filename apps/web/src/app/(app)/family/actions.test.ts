@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Membership } from '../../../features/documents/detail';
+import { initialFamilyState } from '../../../features/family/state';
 
 interface Result {
   ok: boolean;
@@ -67,8 +68,7 @@ vi.mock('next/cache', () => ({
   },
 }));
 
-const { addPerson, editPerson, initialFamilyState, linkPerson, unlinkPerson } =
-  await import('./actions');
+const { addPerson, editPerson, linkPerson, unlinkPerson } = await import('./actions');
 
 const form = (fields: Record<string, string>): FormData => {
   const data = new FormData();

@@ -1,9 +1,12 @@
+import Link from 'next/link';
 import {
   loadGuardianships,
   loadMembers,
   loadRelations,
   loadViewer,
 } from '../../../adapters/supabase/readers';
+import { formLabels } from '../../../features/family/labels';
+import { canManageFamily } from '../../../features/family/person-draft';
 import {
   buildBranches,
   buildFamily,
@@ -13,6 +16,7 @@ import {
 import type { Locale } from '../../../i18n/i18n';
 import { appTimeZone, requestLocale, requestTranslator } from '../../../i18n/server';
 import { isoDateIn } from '../../../lib/format';
+import { AddPersonForm } from './person-forms';
 
 type Translate = Awaited<ReturnType<typeof requestTranslator>>['t'];
 
@@ -33,7 +37,10 @@ function Person({ person, context }: { person: FamilyPerson; context: Context })
     person.kinship === 'other' ? null : t(`family.kinship.${person.kinship}`),
   ].filter((part) => part !== null);
   return (
-    <div className="flex w-36 flex-col items-center text-center">
+    <Link
+      href={`/family/${person.id}`}
+      className="group flex w-36 flex-col items-center text-center"
+    >
       <span
         className={`grid size-14 place-items-center rounded-full font-display text-xl ${
           isSelf ? 'bg-accent text-surface' : 'bg-accent-soft text-accent'
@@ -41,14 +48,16 @@ function Person({ person, context }: { person: FamilyPerson; context: Context })
       >
         {person.displayName.charAt(0)}
       </span>
-      <span className="mt-2 font-display text-lg leading-tight">{person.displayName}</span>
+      <span className="mt-2 font-display text-lg leading-tight transition group-hover:text-accent">
+        {person.displayName}
+      </span>
       {meta.length > 0 && <span className="mt-0.5 text-xs text-muted">{meta.join(' · ')}</span>}
       {person.guardians.length > 0 && (
         <span className="mt-1 text-xs text-warn">
           {t('family.guardians', { names: guardians })}
         </span>
       )}
-    </div>
+    </Link>
   );
 }
 
@@ -112,6 +121,7 @@ export default async function FamilyPage() {
     viewer?.membership?.memberId ?? '',
     isoDateIn(new Date(), appTimeZone()),
   );
+  const membership = viewer?.membership ?? null;
   const branches = buildBranches(family);
   const context: Context = {
     names: new Map(members.map((member) => [member.id, member.displayName])),
@@ -140,6 +150,13 @@ export default async function FamilyPage() {
             />
           ))}
         </div>
+      )}
+      {membership !== null && canManageFamily(membership) && (
+        <details className="mx-auto mt-14 max-w-xl rounded-[var(--radius-card)] border border-line bg-surface p-5">
+          <summary className="cursor-pointer text-sm font-medium">{t('family.add')}</summary>
+          <p className="mt-2 mb-4 text-xs text-muted">{t('family.add.hint')}</p>
+          <AddPersonForm labels={formLabels(t)} />
+        </details>
       )}
     </main>
   );

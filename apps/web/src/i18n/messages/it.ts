@@ -338,7 +338,7 @@ export const it: Readonly<Record<MessageKey, string>> = {
   'family.person.children': 'Figli',
   'family.person.guardians': 'Tutelato da',
   'family.person.noLinks': 'Ancora nessuna relazione.',
-  'family.person.guardianEnds': 'La tutela finisce a 18 anni, il {date}.',
+  'family.person.guardianEnds': 'La tutela finisce a 18 anni: {date}.',
   'family.person.remove': 'Togli',
   'family.person.addLink': 'Aggiungi una relazione',
   'family.link.is': 'è',
