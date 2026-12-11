@@ -1,3 +1,8 @@
+import {
+  readStoredFile,
+  type DocumentDetail,
+  type FamilyMember,
+} from '../../features/documents/detail';
 import type { DocumentSummary, Visibility } from '../../features/documents/filter';
 import type { Deadline, Recurrence } from '../../features/today/schedule';
 
@@ -49,4 +54,41 @@ export const toDocumentSummary = (row: DocumentRow): DocumentSummary => ({
   expiresOn: row.expires_on,
   subjectName: row.subject?.display_name ?? null,
   createdAt: row.created_at,
+});
+
+export interface DocumentDetailRow extends DocumentRow {
+  readonly owner_id: string;
+  readonly subject_id: string | null;
+  readonly issued_on: string | null;
+  readonly metadata: unknown;
+  readonly owner: { readonly display_name: string } | null;
+  readonly document_shares: readonly {
+    readonly member: { readonly display_name: string } | null;
+  }[];
+}
+
+export const documentDetailColumns = `${documentColumns}, owner_id, subject_id, issued_on, metadata, owner:family_members!documents_owner_fkey(display_name), document_shares(member:family_members!document_shares_member_fkey(display_name))`;
+
+export const toDocumentDetail = (row: DocumentDetailRow): DocumentDetail => ({
+  ...toDocumentSummary(row),
+  ownerId: row.owner_id,
+  ownerName: row.owner?.display_name ?? '',
+  subjectId: row.subject_id,
+  issuedOn: row.issued_on,
+  file: readStoredFile(row.metadata),
+  sharedWith: row.document_shares.flatMap((share) =>
+    share.member === null ? [] : [share.member.display_name],
+  ),
+});
+
+export interface MemberRow {
+  readonly id: string;
+  readonly display_name: string;
+  readonly user_id: string | null;
+}
+
+export const toFamilyMember = (row: MemberRow): FamilyMember => ({
+  id: row.id,
+  displayName: row.display_name,
+  hasAccount: row.user_id !== null,
 });

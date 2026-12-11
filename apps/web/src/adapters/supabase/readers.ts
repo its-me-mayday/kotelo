@@ -1,19 +1,38 @@
 import { cache } from 'react';
+import type {
+  DocumentDetail,
+  FamilyMember,
+  Membership,
+  MemberRole,
+} from '../../features/documents/detail';
 import type { DocumentSummary } from '../../features/documents/filter';
 import type { Deadline } from '../../features/today/schedule';
 import {
   deadlineColumns,
   documentColumns,
+  documentDetailColumns,
   toDeadline,
+  toDocumentDetail,
   toDocumentSummary,
+  toFamilyMember,
   type DeadlineRow,
+  type DocumentDetailRow,
   type DocumentRow,
+  type MemberRow,
 } from './mappers';
 import { supabaseServerClient } from './server-client';
 
 export interface Viewer {
   readonly userId: string;
   readonly displayName: string;
+  readonly membership: Membership | null;
+}
+
+interface ViewerRow {
+  readonly id: string;
+  readonly family_id: string;
+  readonly role: MemberRole;
+  readonly display_name: string;
 }
 
 export const loadViewer = cache(async (): Promise<Viewer | null> => {
@@ -24,14 +43,18 @@ export const loadViewer = cache(async (): Promise<Viewer | null> => {
   }
   const { data: member } = await supabase
     .from('family_members')
-    .select('display_name')
+    .select('id, family_id, role, display_name')
     .eq('user_id', data.user.id)
     .eq('status', 'active')
     .limit(1)
-    .maybeSingle<{ display_name: string }>();
+    .maybeSingle<ViewerRow>();
   return {
     userId: data.user.id,
     displayName: member?.display_name ?? data.user.email ?? '',
+    membership:
+      member === null
+        ? null
+        : { memberId: member.id, familyId: member.family_id, role: member.role },
   };
 });
 
@@ -61,3 +84,50 @@ export const loadDocuments = cache(async (): Promise<DocumentSummary[]> => {
   }
   return data.map(toDocumentSummary);
 });
+
+export const loadDocument = cache(async (id: string): Promise<DocumentDetail | null> => {
+  const supabase = await supabaseServerClient();
+  const { data, error } = await supabase
+    .from('documents')
+    .select(documentDetailColumns)
+    .eq('id', id)
+    .maybeSingle<DocumentDetailRow>();
+  if (error !== null) {
+    throw new Error(`document could not be loaded: ${error.message}`);
+  }
+  return data === null ? null : toDocumentDetail(data);
+});
+
+export const loadMembers = cache(async (): Promise<FamilyMember[]> => {
+  const supabase = await supabaseServerClient();
+  const { data, error } = await supabase
+    .from('family_members')
+    .select('id, display_name, user_id')
+    .eq('status', 'active')
+    .order('created_at')
+    .overrideTypes<MemberRow[], { merge: false }>();
+  if (error !== null) {
+    throw new Error(`members could not be loaded: ${error.message}`);
+  }
+  return data.map(toFamilyMember);
+});
+
+export interface FileLinks {
+  readonly view: string;
+  readonly download: string;
+}
+
+const linkLifetimeSeconds = 300;
+
+export const fileLinks = async (path: string, name: string): Promise<FileLinks | null> => {
+  const supabase = await supabaseServerClient();
+  const bucket = supabase.storage.from('documents');
+  const [view, download] = await Promise.all([
+    bucket.createSignedUrl(path, linkLifetimeSeconds),
+    bucket.createSignedUrl(path, linkLifetimeSeconds, { download: name }),
+  ]);
+  if (view.error !== null || download.error !== null) {
+    return null;
+  }
+  return { view: view.data.signedUrl, download: download.data.signedUrl };
+};

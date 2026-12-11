@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { toDeadline, toDocumentSummary } from './mappers';
+import { toDeadline, toDocumentDetail, toDocumentSummary, toFamilyMember } from './mappers';
 
 describe('toDeadline', () => {
   it('maps a deadline row with its document', () => {
@@ -81,5 +81,70 @@ describe('toDocumentSummary', () => {
         subject: null,
       }).subjectName,
     ).toBeNull();
+  });
+});
+
+describe('toDocumentDetail', () => {
+  it('maps the owner, the file and the people it is shared with', () => {
+    expect(
+      toDocumentDetail({
+        id: 'd1',
+        title: 'Passaporto Ludovica',
+        category: 'identity',
+        visibility: 'shared',
+        sensitive: true,
+        expires_on: '2031-01-01',
+        created_at: '2026-12-01T10:00:00Z',
+        subject: { display_name: 'Ludovica' },
+        owner_id: 'm1',
+        subject_id: 'm4',
+        issued_on: '2021-01-01',
+        metadata: { file: { path: 'f/d1/p.pdf', name: 'p.pdf', size: 3, type: 'application/pdf' } },
+        owner: { display_name: 'Luca' },
+        document_shares: [{ member: { display_name: 'Nicole' } }, { member: null }],
+      }),
+    ).toMatchObject({
+      ownerId: 'm1',
+      ownerName: 'Luca',
+      subjectId: 'm4',
+      subjectName: 'Ludovica',
+      issuedOn: '2021-01-01',
+      file: { path: 'f/d1/p.pdf', name: 'p.pdf', size: 3, type: 'application/pdf' },
+      sharedWith: ['Nicole'],
+    });
+  });
+
+  it('copes with a missing owner and file', () => {
+    expect(
+      toDocumentDetail({
+        id: 'd2',
+        title: 'Nota',
+        category: 'note',
+        visibility: 'private',
+        sensitive: false,
+        expires_on: null,
+        created_at: '2026-12-01T10:00:00Z',
+        subject: null,
+        owner_id: 'm1',
+        subject_id: null,
+        issued_on: null,
+        metadata: {},
+        owner: null,
+        document_shares: [],
+      }),
+    ).toMatchObject({ ownerName: '', file: null, sharedWith: [] });
+  });
+});
+
+describe('toFamilyMember', () => {
+  it('tells members with an account from children without one', () => {
+    expect(toFamilyMember({ id: 'm1', display_name: 'Luca', user_id: 'u1' })).toEqual({
+      id: 'm1',
+      displayName: 'Luca',
+      hasAccount: true,
+    });
+    expect(toFamilyMember({ id: 'm3', display_name: 'Edoardo', user_id: null }).hasAccount).toBe(
+      false,
+    );
   });
 });

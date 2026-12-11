@@ -9,6 +9,7 @@ const state = vi.hoisted(() => ({
   user: null as { id: string; email?: string } | null,
   results: new Map<string, QueryResult>(),
   calls: [] as string[],
+  signed: [] as { error: { message: string } | null; data: { signedUrl: string } }[],
 }));
 
 const builder = (table: string) => {
@@ -32,10 +33,22 @@ vi.mock('./server-client', () => ({
     Promise.resolve({
       auth: { getUser: () => Promise.resolve({ data: { user: state.user } }) },
       from: builder,
+      storage: {
+        from: () => ({
+          createSignedUrl: (path: string, _seconds: number, options?: { download: string }) =>
+            Promise.resolve(
+              state.signed.shift() ?? {
+                error: null,
+                data: { signedUrl: `signed:${path}:${options?.download ?? 'view'}` },
+              },
+            ),
+        }),
+      },
     }),
 }));
 
-const { loadDeadlines, loadDocuments, loadViewer } = await import('./readers');
+const { fileLinks, loadDeadlines, loadDocument, loadDocuments, loadMembers, loadViewer } =
+  await import('./readers');
 
 describe('readers', () => {
   beforeEach(() => {
@@ -50,16 +63,27 @@ describe('readers', () => {
 
   it('returns the member name of the signed in user', async () => {
     state.user = { id: 'u1', email: 'anna@kotelo.local' };
-    state.results.set('family_members', { data: { display_name: 'Anna' }, error: null });
+    state.results.set('family_members', {
+      data: { id: 'm1', family_id: 'f1', role: 'owner', display_name: 'Anna' },
+      error: null,
+    });
 
-    expect(await loadViewer()).toEqual({ userId: 'u1', displayName: 'Anna' });
+    expect(await loadViewer()).toEqual({
+      userId: 'u1',
+      displayName: 'Anna',
+      membership: { memberId: 'm1', familyId: 'f1', role: 'owner' },
+    });
   });
 
   it('falls back to the email when the user has no active membership', async () => {
     state.user = { id: 'u2', email: 'frank@kotelo.local' };
     state.results.set('family_members', { data: null, error: null });
 
-    expect(await loadViewer()).toEqual({ userId: 'u2', displayName: 'frank@kotelo.local' });
+    expect(await loadViewer()).toEqual({
+      userId: 'u2',
+      displayName: 'frank@kotelo.local',
+      membership: null,
+    });
   });
 
   it('falls back to an empty name without email', async () => {
@@ -120,5 +144,69 @@ describe('readers', () => {
     state.results.set('documents', { data: null, error: { message: 'denied' } });
 
     await expect(loadDocuments()).rejects.toThrow('documents could not be loaded: denied');
+  });
+
+  it('loads one document with its details', async () => {
+    state.results.set('documents', {
+      data: {
+        id: 'd1',
+        title: 'Passaporto',
+        category: 'identity',
+        visibility: 'personal',
+        sensitive: true,
+        expires_on: null,
+        created_at: '2026-12-01T10:00:00Z',
+        subject: null,
+        owner_id: 'm1',
+        subject_id: 'm4',
+        issued_on: null,
+        metadata: {},
+        owner: { display_name: 'Luca' },
+        document_shares: [],
+      },
+      error: null,
+    });
+
+    expect((await loadDocument('d1'))?.ownerName).toBe('Luca');
+  });
+
+  it('returns nothing for a document the viewer may not see', async () => {
+    state.results.set('documents', { data: null, error: null });
+
+    expect(await loadDocument('hidden')).toBeNull();
+  });
+
+  it('fails loudly when a document cannot be loaded', async () => {
+    state.results.set('documents', { data: null, error: { message: 'bad id' } });
+
+    await expect(loadDocument('oops')).rejects.toThrow('document could not be loaded: bad id');
+  });
+
+  it('loads the family members', async () => {
+    state.results.set('family_members', {
+      data: [{ id: 'm3', display_name: 'Edoardo', user_id: null }],
+      error: null,
+    });
+
+    expect(await loadMembers()).toEqual([{ id: 'm3', displayName: 'Edoardo', hasAccount: false }]);
+  });
+
+  it('fails loudly when members cannot be loaded', async () => {
+    state.results.set('family_members', { data: null, error: { message: 'nope' } });
+
+    await expect(loadMembers()).rejects.toThrow('members could not be loaded: nope');
+  });
+
+  it('signs short lived links to view and download a file', async () => {
+    expect(await fileLinks('f/d/a.pdf', 'a.pdf')).toEqual({
+      view: 'signed:f/d/a.pdf:view',
+      download: 'signed:f/d/a.pdf:a.pdf',
+    });
+  });
+
+  it('returns no links when signing fails', async () => {
+    state.signed.push({ error: { message: 'denied' }, data: { signedUrl: '' } });
+
+    expect(await fileLinks('f/d/a.pdf', 'a.pdf')).toBeNull();
   });
 });

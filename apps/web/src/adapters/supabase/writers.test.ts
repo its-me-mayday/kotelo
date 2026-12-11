@@ -1,0 +1,144 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import type { DocumentDraft } from '../../features/documents/draft';
+
+const state = vi.hoisted(() => ({
+  calls: [] as string[],
+  failures: new Set<string>(),
+  deletedRows: [{ id: 'd1' }] as { id: string }[],
+}));
+
+const outcome = (step: string) =>
+  Promise.resolve({ error: state.failures.has(step) ? { message: step } : null });
+
+vi.mock('./server-client', () => ({
+  supabaseServerClient: () =>
+    Promise.resolve({
+      from: (table: string) => ({
+        insert: (rows: unknown) => {
+          state.calls.push(`${table}.insert ${JSON.stringify(rows)}`);
+          return outcome(`${table}.insert`);
+        },
+        delete: () => ({
+          eq: (_column: string, value: string) => {
+            state.calls.push(`${table}.delete ${value}`);
+            const result = outcome(`${table}.delete`);
+            return Object.assign(result, {
+              select: () =>
+                Promise.resolve({
+                  error: state.failures.has(`${table}.delete`) ? { message: 'x' } : null,
+                  data: state.deletedRows,
+                }),
+            });
+          },
+        }),
+      }),
+      storage: {
+        from: () => ({
+          upload: (path: string, _content: Blob, options: { contentType: string }) => {
+            state.calls.push(`upload ${path} ${options.contentType}`);
+            return outcome('upload');
+          },
+          remove: (paths: string[]) => {
+            state.calls.push(`remove ${paths.join(',')}`);
+            return outcome('remove');
+          },
+        }),
+      },
+    }),
+}));
+
+const { createDocument, deleteDocument } = await import('./writers');
+
+const membership = { memberId: 'm-luca', familyId: 'fam', role: 'owner' as const };
+
+const draft: DocumentDraft = {
+  title: 'Passaporto Ludovica',
+  category: 'identity',
+  visibility: 'shared',
+  subjectId: 'm-ludovica',
+  sensitive: true,
+  issuedOn: null,
+  expiresOn: '2031-01-01',
+  sharedWith: ['m-nicole'],
+  file: { name: 'Passaporto.PDF', size: 4, type: 'application/pdf' },
+};
+
+const content = new Blob(['%PDF']);
+const create = (input: DocumentDraft = draft) =>
+  createDocument(membership, input, content, () => 'doc-1');
+
+describe('createDocument', () => {
+  beforeEach(() => {
+    state.calls.length = 0;
+    state.failures.clear();
+  });
+
+  it('records the document, uploads its file and shares it', async () => {
+    expect(await create()).toEqual({ ok: true, id: 'doc-1' });
+    expect(state.calls).toHaveLength(3);
+    expect(state.calls[0]).toContain('documents.insert');
+    expect(state.calls[0]).toContain('"owner_id":"m-luca"');
+    expect(state.calls[0]).toContain('"path":"fam/doc-1/passaporto.pdf"');
+    expect(state.calls[1]).toBe('upload fam/doc-1/passaporto.pdf application/pdf');
+    expect(state.calls[2]).toBe(
+      'document_shares.insert [{"document_id":"doc-1","family_id":"fam","member_id":"m-nicole"}]',
+    );
+  });
+
+  it('skips sharing when nobody is chosen', async () => {
+    await create({ ...draft, visibility: 'family', sensitive: false, sharedWith: [] });
+    expect(state.calls).toHaveLength(2);
+  });
+
+  it('stops before uploading when the database refuses the document', async () => {
+    state.failures.add('documents.insert');
+    expect(await create()).toEqual({ ok: false, reason: 'database' });
+    expect(state.calls).toHaveLength(1);
+  });
+
+  it('removes the document again when the upload fails', async () => {
+    state.failures.add('upload');
+    expect(await create()).toEqual({ ok: false, reason: 'storage' });
+    expect(state.calls.at(-1)).toBe('documents.delete doc-1');
+  });
+
+  it('removes file and document when sharing fails', async () => {
+    state.failures.add('document_shares.insert');
+    expect(await create()).toEqual({ ok: false, reason: 'database' });
+    expect(state.calls.slice(-2)).toEqual([
+      'remove fam/doc-1/passaporto.pdf',
+      'documents.delete doc-1',
+    ]);
+  });
+});
+
+describe('deleteDocument', () => {
+  const file = { path: 'fam/d1/a.pdf', name: 'a.pdf', size: 1, type: 'application/pdf' };
+
+  beforeEach(() => {
+    state.calls.length = 0;
+    state.failures.clear();
+    state.deletedRows = [{ id: 'd1' }];
+  });
+
+  it('removes the file before the document', async () => {
+    expect(await deleteDocument('d1', file)).toEqual({ ok: true, id: 'd1' });
+    expect(state.calls).toEqual(['remove fam/d1/a.pdf', 'documents.delete d1']);
+  });
+
+  it('keeps the document when its file cannot be removed', async () => {
+    state.failures.add('remove');
+    expect(await deleteDocument('d1', file)).toEqual({ ok: false, reason: 'storage' });
+    expect(state.calls).toEqual(['remove fam/d1/a.pdf']);
+  });
+
+  it('reports a document that could not be deleted', async () => {
+    state.deletedRows = [];
+    expect(await deleteDocument('d1', null)).toEqual({ ok: false, reason: 'database' });
+  });
+
+  it('reports a database error', async () => {
+    state.failures.add('documents.delete');
+    expect(await deleteDocument('d1', null)).toEqual({ ok: false, reason: 'database' });
+  });
+});
