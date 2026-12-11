@@ -31,21 +31,14 @@ import {
 import { visibilities, type Visibility } from '../../../../features/documents/filter';
 import { categoryGroups, type CategoryGroup } from '../../../../features/today/labels';
 import { readableKind, type Proposal } from '../../../../features/reading/proposal';
-import { formatAmountInput } from '../../../../features/today/deadline-draft';
 import { ContractEditor } from '../../../../components/contract-editor';
 import {
-  contractFieldsFrom,
-  deadlineFromContract,
   emptyContractFields,
   type ContractFields,
 } from '../../../../features/house/contract-fields';
 import type { ContractLabels } from '../../../../features/house/contract-labels';
-import {
-  matchContract,
-  recurrenceOf,
-  type Contract,
-  type Home,
-} from '../../../../features/house/contracts';
+import type { Contract, Home } from '../../../../features/house/contracts';
+import { planProposal } from '../../../../features/house/proposal-plan';
 import type { Recurrence } from '../../../../features/today/schedule';
 import type { Locale } from '../../../../i18n/i18n';
 import { formatDate, formatMoney } from '../../../../lib/format';
@@ -298,51 +291,27 @@ export function UploadForm({
     setPrivacyEdited(true);
     setIssuedOn(proposal.issuedOn ?? '');
     setExpiresOn(proposal.expiresOn ?? '');
-    const fields =
-      proposal.contract === null
-        ? null
-        : contractFieldsFrom(proposal.contract, homes, proposal.subjectId ?? viewerId);
-    const closing = proposal.contract?.terminatesOn ?? null;
-    if (proposal.contract !== null && closing !== null) {
-      const target = matchContract(proposal.contract, contracts, today);
-      setTerminating(true);
-      setTerminateContract(target?.id ?? '');
-      setTerminateOn(closing);
-      setUnmatched(target === null);
-      setWithContract(false);
-      setContract(emptyContractFields);
-      return;
-    }
-    setTerminating(false);
-    setTerminateContract('');
-    setWithContract(fields !== null);
-    setContract(fields ?? emptyContractFields);
-    const installment = proposal.contract?.installment ?? null;
-    if (proposal.payment !== null) {
-      setWithDeadline(true);
-      setDeadlineTitle(proposal.payment.title);
-      setDeadlineDueOn(proposal.payment.dueOn);
-      setDeadlineAmount(formatAmountInput(proposal.payment.amountCents));
-      setDeadlineRecurrence(installment === null ? 'none' : recurrenceOf(installment.frequency));
-      setDeadlineAutoPay(proposal.payment.directDebit || fields?.paymentMethod === 'direct_debit');
-      return;
-    }
-    const fromContract =
-      fields === null || fields.kind === ''
-        ? null
-        : deadlineFromContract(
-            fields,
-            [labels.contract.kinds[fields.kind], fields.provider]
-              .filter((part) => part !== '')
-              .join(' · '),
-          );
-    if (fromContract !== null) {
-      setWithDeadline(true);
-      setDeadlineTitle(fromContract.title);
-      setDeadlineDueOn(fromContract.dueOn);
-      setDeadlineAmount(fromContract.amount);
-      setDeadlineRecurrence(fromContract.recurrence);
-      setDeadlineAutoPay(fromContract.autoPay);
+    const plan = planProposal(proposal, {
+      homes,
+      contracts,
+      today,
+      viewerId,
+      kindLabel: (kind) => labels.contract.kinds[kind],
+    });
+    const closing = plan.termination;
+    setTerminating(closing !== null);
+    setTerminateContract(closing?.contractId ?? '');
+    setTerminateOn(closing?.on ?? '');
+    setUnmatched(closing !== null && closing.contractId === '');
+    setWithContract(plan.contract !== null);
+    setContract(plan.contract ?? emptyContractFields);
+    setWithDeadline(plan.deadline !== null);
+    if (plan.deadline !== null) {
+      setDeadlineTitle(plan.deadline.title);
+      setDeadlineDueOn(plan.deadline.dueOn);
+      setDeadlineAmount(plan.deadline.amount);
+      setDeadlineRecurrence(plan.deadline.recurrence);
+      setDeadlineAutoPay(plan.deadline.autoPay);
     }
   };
 
