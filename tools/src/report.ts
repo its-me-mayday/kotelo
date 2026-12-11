@@ -1,3 +1,11 @@
+import {
+  cacheRate,
+  formatTokens,
+  formatUsd,
+  summarizeAiUsage,
+  type AiUsageRow,
+  type AiUsageSource,
+} from './ai-usage.ts';
 import type { AuditEvaluation, AuditFinding } from './audit.ts';
 
 export interface CoverageSummary {
@@ -20,6 +28,7 @@ export interface QualityReport {
   readonly installedPackages: number;
   readonly packages: readonly PackageQuality[];
   readonly audit: AuditEvaluation;
+  readonly ai: AiUsageSource;
 }
 
 const escapeHtml = (value: string): string =>
@@ -88,6 +97,56 @@ const auditSection = (audit: AuditEvaluation): string => {
   return `${status}<ul class="counts">${counts}</ul>${table}`;
 };
 
+const recentRow = (row: AiUsageRow): string => `
+  <tr class="${row.outcome === 'ok' ? '' : 'high'}">
+    <td>${escapeHtml(row.created_at.slice(0, 16).replace('T', ' '))}</td>
+    <td><code>${escapeHtml(row.model)}</code></td>
+    <td><span class="badge">${escapeHtml(row.outcome)}</span></td>
+    <td>${formatTokens(row.cached_input_tokens)} / ${formatTokens(row.uncached_input_tokens)} / ${formatTokens(row.output_tokens)}</td>
+    <td>${row.cost_usd === null ? 'n/a' : formatUsd(Number(row.cost_usd))}${row.peak ? ' <span class="muted">peak</span>' : ''}</td>
+    <td>${String(Math.round(row.duration_ms / 100) / 10)}s</td>
+  </tr>`;
+
+export const aiSection = (source: AiUsageSource): string => {
+  if (source.status === 'unavailable') {
+    return `<p class="muted">No usage data: ${escapeHtml(source.reason)}</p>`;
+  }
+  const summary = summarizeAiUsage(source.rows);
+  const { totals } = summary;
+  if (totals.calls === 0) {
+    return '<p class="muted">Oiva has not read any document yet.</p>';
+  }
+  const average = totals.costUsd / totals.calls;
+  const maxDay = Math.max(...summary.days.map((day) => day.costUsd), Number.MIN_VALUE);
+  const bars = summary.days
+    .map(
+      (day) =>
+        `<div class="bar" title="${escapeHtml(day.day)}: ${String(day.calls)} calls, ${formatUsd(day.costUsd)}" style="--h:${String(Math.max((day.costUsd / maxDay) * 100, 4))}"><i></i><span>${escapeHtml(day.day.slice(5))}</span></div>`,
+    )
+    .join('');
+  const models = summary.models
+    .map(
+      (model) =>
+        `<tr><td><code>${escapeHtml(model.provider)}/${escapeHtml(model.model)}</code></td><td>${String(model.calls)}</td><td>${formatTokens(model.cachedInput + model.uncachedInput)}</td><td>${formatTokens(model.output)}</td><td>${String(Math.round(cacheRate(model)))}%</td><td>${formatUsd(model.costUsd)}</td></tr>`,
+    )
+    .join('');
+  return `
+  <ul class="counts">
+    <li><strong>${formatUsd(totals.costUsd)}</strong>total spent</li>
+    <li><strong>${String(totals.calls)}</strong>readings</li>
+    <li><strong>${formatUsd(average)}</strong>per reading</li>
+    <li><strong>${String(Math.round(cacheRate(totals)))}%</strong>input from cache</li>
+    <li><strong>${formatTokens(totals.cachedInput + totals.uncachedInput)} / ${formatTokens(totals.output)}</strong>tokens in / out</li>
+    <li><strong>${String(totals.failed)}</strong>failed or declined</li>
+    <li><strong>${String(totals.peakCalls)}</strong>at peak price</li>
+  </ul>
+  ${totals.unpriced > 0 ? `<p class="status ko">${String(totals.unpriced)} readings with an unknown price</p>` : ''}
+  <div class="bars">${bars}</div>
+  <table><thead><tr><th>model</th><th>calls</th><th>input</th><th>output</th><th>cache</th><th>cost</th></tr></thead><tbody>${models}</tbody></table>
+  <h3 class="sub">Latest readings</h3>
+  <table><thead><tr><th>when (UTC)</th><th>model</th><th>outcome</th><th>tokens cached / new / out</th><th>cost</th><th>time</th></tr></thead><tbody>${summary.recent.map(recentRow).join('')}</tbody></table>`;
+};
+
 const styles = `
   :root { color-scheme: light dark; --bg:#f7f7f5; --card:#fff; --ink:#1d1d1b; --muted:#77776f; --line:#e6e5df; --accent:#2f6fed; --ok:#1f8a5b; --ko:#c2412d; }
   @media (prefers-color-scheme: dark) { :root { --bg:#141413; --card:#1e1e1c; --ink:#f1f0ea; --muted:#9a998f; --line:#2d2d2a; } }
@@ -117,6 +176,11 @@ const styles = `
   th, td { text-align:left; padding:10px 12px; border-bottom:1px solid var(--line); }
   .badge { font-weight:600; text-transform:uppercase; font-size:11px; }
   .high .badge, .critical .badge { color:var(--ko); }
+  .bars { display:flex; align-items:flex-end; gap:6px; height:120px; margin:0 0 16px; padding:12px; background:var(--card); border:1px solid var(--line); border-radius:12px; }
+  .bar { flex:1; display:flex; flex-direction:column; justify-content:flex-end; align-items:center; height:100%; gap:4px; font-size:10px; color:var(--muted); }
+  .bar i { width:100%; max-width:28px; height:calc(var(--h) * 1%); background:var(--accent); border-radius:4px 4px 0 0; transform-origin:bottom; animation:grow .7s cubic-bezier(.2,.8,.2,1) both; }
+  .sub { margin:20px 0 8px; }
+  @keyframes grow { from { transform:scaleY(0); } to { transform:scaleY(1); } }
   .summary { display:flex; gap:32px; margin-top:16px; color:var(--muted); font-size:13px; }
   .summary strong { display:block; color:var(--ink); font-size:22px; }
   @keyframes rise { from { opacity:0; transform:translateY(8px); } to { opacity:1; transform:none; } }
@@ -142,6 +206,8 @@ export const renderReport = (report: QualityReport): string => `<!DOCTYPE html>
   </div>
   <h2>Vulnerability assessment</h2>
   ${auditSection(report.audit)}
+  <h2>AI usage · Oiva</h2>
+  ${aiSection(report.ai)}
   <h2>Packages</h2>
   <section class="grid">${report.packages.map(packageCard).join('')}</section>
 </main>

@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import { externalDependencies } from '../src/dependency-policy.ts';
 import { renderReport, type CoverageSummary, type PackageQuality } from '../src/report.ts';
 import { listWorkspacePackages } from '../src/workspace.ts';
+import { loadAiUsage } from './load-ai-usage.ts';
 import { runAudit } from './run-audit.ts';
 
 interface IstanbulTotal {
@@ -56,6 +57,7 @@ const html = renderReport({
   installedPackages: new Set(installed.stdout.split('\n').filter(Boolean)).size,
   packages,
   audit: runAudit(),
+  ai: await loadAiUsage(),
 });
 
 writeFileSync(join(output, 'index.html'), html);
