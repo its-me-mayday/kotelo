@@ -63,7 +63,7 @@ export const newItem = (key: string, file: FileFacts, source: ImportItem['source
   };
 };
 
-export const withProposal = (item: ImportItem, proposal: Proposal): ImportItem => ({
+export const withProposal = <T extends ImportItem>(item: T, proposal: Proposal): T => ({
   ...item,
   status: 'ready',
   summary: proposal.summary,
@@ -136,12 +136,12 @@ export const toFormFields = (fields: ImportFields): readonly (readonly [string, 
     : []),
 ];
 
-export interface BatchCount {
-  readonly total: number;
-  readonly reading: number;
-  readonly importable: number;
-  readonly saved: number;
-}
+export type BatchCount = Readonly<{
+  total: number;
+  reading: number;
+  importable: number;
+  saved: number;
+}>;
 
 export const countBatch = (items: readonly ImportItem[]): BatchCount => ({
   total: items.length,
