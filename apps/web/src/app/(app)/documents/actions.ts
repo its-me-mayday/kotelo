@@ -1,9 +1,14 @@
 'use server';
 
 import { redirect } from 'next/navigation';
-import { readDocument, type ReadingOutcome } from '../../../adapters/anthropic/document-reader';
+import { readDocument, type ReadingOutcome } from '../../../adapters/deepseek/document-reader';
 import { loadDocument, loadMembers, loadViewer } from '../../../adapters/supabase/readers';
-import { createDeadline, createDocument, deleteDocument } from '../../../adapters/supabase/writers';
+import {
+  createDeadline,
+  createDocument,
+  deleteDocument,
+  recordUsage,
+} from '../../../adapters/supabase/writers';
 import {
   canContribute,
   canEditDocument,
@@ -99,13 +104,27 @@ export async function readWithOiva(form: FormData): Promise<OivaReading> {
   }
   const [members, locale] = await Promise.all([loadMembers(), requestLocale()]);
   const name = file instanceof File ? file.name : '';
-  return readDocument({
+  const { outcome, usage } = await readDocument({
     bytes: new Uint8Array(await file.arrayBuffer()),
     type: fileTypeOf({ name, size: file.size, type: file.type }),
+    name,
     members,
     locale,
     today: isoDateIn(new Date(), appTimeZone()),
   });
+  if (usage !== null) {
+    const recorded = await recordUsage(membership, usage).catch(() => false);
+    process.stdout.write(
+      `${JSON.stringify({
+        event: 'oiva.reading',
+        family: membership.familyId,
+        member: membership.memberId,
+        ...usage,
+        recorded,
+      })}\n`,
+    );
+  }
+  return outcome;
 }
 
 export interface RemoveState {

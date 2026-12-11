@@ -14,14 +14,20 @@ const state = vi.hoisted(() => {
     deadlineOutcome: initial(),
     deadlines: [] as unknown[],
     readings: [] as unknown[],
+    usage: null as Record<string, unknown> | null,
+    recorded: [] as unknown[],
+    recordFails: false,
     redirects: [] as string[],
   };
 });
 
-vi.mock('../../../adapters/anthropic/document-reader', () => ({
+vi.mock('../../../adapters/deepseek/document-reader', () => ({
   readDocument: (input: unknown) => {
     state.readings.push(input);
-    return Promise.resolve({ ok: false, reason: 'unavailable' });
+    return Promise.resolve({
+      outcome: { ok: false, reason: 'failed' },
+      usage: state.usage,
+    });
   },
 }));
 
@@ -49,6 +55,10 @@ vi.mock('../../../adapters/supabase/writers', () => ({
   deleteDocument: (id: string) => {
     state.deleted.push(id);
     return Promise.resolve(state.outcome);
+  },
+  recordUsage: (_membership: Membership, usage: unknown) => {
+    state.recorded.push(usage);
+    return state.recordFails ? Promise.reject(new Error('down')) : Promise.resolve(true);
   },
   createDeadline: (_membership: Membership, documentId: string, deadline: unknown) => {
     state.deadlines.push({ documentId, deadline });
@@ -246,13 +256,15 @@ describe('readWithOiva', () => {
   beforeEach(() => {
     state.membership = owner;
     state.readings.length = 0;
+    state.recorded.length = 0;
   });
 
   it('sends the file with the family and the language to the reader', async () => {
     const form = new FormData();
     form.set('file', new File(['%PDF'], 'scan.pdf', { type: '' }));
 
-    expect(await readWithOiva(form)).toEqual({ ok: false, reason: 'unavailable' });
+    expect(await readWithOiva(form)).toEqual({ ok: false, reason: 'failed' });
+    expect(state.recorded).toEqual([]);
     expect(state.readings[0]).toMatchObject({
       type: 'application/pdf',
       locale: 'it',
@@ -267,6 +279,34 @@ describe('readWithOiva', () => {
     form.set('file', new File(['x'], 'a.pdf'));
     expect(await readWithOiva(form)).toEqual({ ok: false, reason: 'forbidden' });
     expect(state.readings).toEqual([]);
+  });
+
+  it('records and logs what the reading cost without the document', async () => {
+    const usage = { provider: 'deepseek', model: 'deepseek-flash', costUsd: 0.0001 };
+    state.usage = usage;
+    const log = vi.spyOn(process.stdout, 'write').mockImplementation(() => true);
+    const form = new FormData();
+    form.set('file', new File(['%PDF'], 'segreto.pdf', { type: 'application/pdf' }));
+
+    await readWithOiva(form);
+    state.recordFails = true;
+    await readWithOiva(form);
+
+    expect(state.recorded).toEqual([usage, usage]);
+    const lines = log.mock.calls.map(
+      ([line]) => JSON.parse(String(line)) as Record<string, unknown>,
+    );
+    expect(lines[0]).toMatchObject({
+      event: 'oiva.reading',
+      family: 'fam',
+      costUsd: 0.0001,
+      recorded: true,
+    });
+    expect(lines[1]).toMatchObject({ recorded: false });
+    expect(JSON.stringify(lines)).not.toContain('segreto');
+    log.mockRestore();
+    state.usage = null;
+    state.recordFails = false;
   });
 
   it('reads blobs without a name', async () => {
