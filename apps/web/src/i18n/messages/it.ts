@@ -127,7 +127,7 @@ export const it: Readonly<Record<MessageKey, string>> = {
   'assistant.upload': 'Carica un documento',
   'oiva.cta': 'Fai leggere a Oiva',
   'oiva.note':
-    'Solo se lo premi, il file viene inviato a Claude (Anthropic) per essere letto. Controlli tutto prima di salvare.',
+    'Solo se lo premi, il file viene inviato a DeepSeek per essere letto. Controlli tutto prima di salvare.',
   'oiva.reading': 'Oiva sta leggendo',
   'oiva.again': 'Riprova',
   'oiva.done.high': 'Fatto! Ho compilato il form, dai un’occhiata.',
@@ -136,7 +136,7 @@ export const it: Readonly<Record<MessageKey, string>> = {
   'oiva.failure.unsupported': 'Questo formato non riesco a leggerlo: compila tu i campi.',
   'oiva.failure.tooLarge': 'Questa immagine è troppo grande da leggere (oltre 5 MB).',
   'oiva.failure.unavailable':
-    'Non sono ancora collegato a Claude: sul server mancano le credenziali.',
+    'Non posso leggere ora: la chiave DeepSeek manca, è stata rifiutata o il credito è finito.',
   'oiva.failure.declined': 'Questo documento non posso leggerlo.',
   'oiva.failure.failed': 'Questa volta non sono riuscito a leggerlo.',
   'oiva.failure.forbidden': 'Non hai i permessi per farlo.',
@@ -157,7 +157,7 @@ export const it: Readonly<Record<MessageKey, string>> = {
   'import.drive.failed': 'Google Drive non ha risposto. Riprova.',
   'import.consent': 'Fai leggere i file a Oiva',
   'import.consent.hint':
-    'Vengono inviati a Claude (Anthropic) per compilare titolo, categoria, persone e date. Senza, compili tu ogni campo.',
+    'Vengono inviati a DeepSeek per compilare titolo, categoria, persone e date. Senza, compili tu ogni campo.',
   'import.empty': 'Ancora niente da importare. Scegli dei file e ti aiuto a sistemarli.',
   'import.status.waiting': 'da archiviare',
   'import.status.reading': 'Oiva sta leggendo',

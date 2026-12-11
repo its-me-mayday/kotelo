@@ -124,7 +124,7 @@ export const en = {
   'assistant.upload': 'Add a document',
   'oiva.cta': 'Let Oiva read it',
   'oiva.note':
-    'Only when you press it, the file is sent to Claude (Anthropic) to be read. You check everything before saving.',
+    'Only when you press it, the file is sent to DeepSeek to be read. You check everything before saving.',
   'oiva.reading': 'Oiva is reading',
   'oiva.again': 'Try again',
   'oiva.done.high': 'Done! I filled in the form, take a look.',
@@ -133,7 +133,7 @@ export const en = {
   'oiva.failure.unsupported': 'I cannot read this format: fill in the fields yourself.',
   'oiva.failure.tooLarge': 'This image is too big for me to read (over 5 MB).',
   'oiva.failure.unavailable':
-    'I am not connected to Claude yet: Claude credentials are missing on the server.',
+    'I cannot read right now: the DeepSeek key is missing, refused, or out of credit.',
   'oiva.failure.declined': 'I cannot read this document.',
   'oiva.failure.failed': 'I could not read it this time.',
   'oiva.failure.forbidden': 'You are not allowed to do this.',
@@ -154,7 +154,7 @@ export const en = {
   'import.drive.failed': 'Google Drive did not answer. Try again.',
   'import.consent': 'Let Oiva read the files',
   'import.consent.hint':
-    'They are sent to Claude (Anthropic) to fill in title, category, people and dates. Without it you fill everything in yourself.',
+    'They are sent to DeepSeek to fill in title, category, people and dates. Without it you fill everything in yourself.',
   'import.empty': 'Nothing to import yet. Pick some files and I will help you file them.',
   'import.status.waiting': 'to file',
   'import.status.reading': 'Oiva is reading',
