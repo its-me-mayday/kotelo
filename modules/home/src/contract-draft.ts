@@ -6,7 +6,7 @@ import {
   type ContractKind,
   type Frequency,
   type PaymentMethod,
-} from './contracts.js';
+} from './contracts';
 
 export interface ContractDraft {
   readonly kind: ContractKind;

@@ -1,4 +1,4 @@
-import { err, ok, type Result } from './result.js';
+import { err, ok, type Result } from './result';
 
 export interface InvalidEmail {
   readonly kind: 'invalid_email';

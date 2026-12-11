@@ -1,4 +1,4 @@
-export * from './contracts.js';
-export * from './contract-draft.js';
-export * from './home-draft.js';
-export { homeModule } from './manifest.js';
+export * from './contracts';
+export * from './contract-draft';
+export * from './home-draft';
+export { homeModule } from './manifest';

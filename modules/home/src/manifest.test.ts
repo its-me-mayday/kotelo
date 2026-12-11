@@ -1,6 +1,6 @@
 import { createRegistry } from '@kotelo/module-sdk';
 import { describe, expect, it } from 'vitest';
-import { homeModule } from './manifest.js';
+import { homeModule } from './manifest';
 
 describe('homeModule', () => {
   it('registers against the core on its own', () => {

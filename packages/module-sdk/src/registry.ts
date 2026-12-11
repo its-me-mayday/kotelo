@@ -1,5 +1,5 @@
 import { err, ok, type Result } from '@kotelo/domain';
-import { coreCapabilities, sdkVersion, type AiToolSpec, type ModuleManifest } from './manifest.js';
+import { coreCapabilities, sdkVersion, type AiToolSpec, type ModuleManifest } from './manifest';
 
 export type RegistryProblem =
   | { readonly kind: 'duplicate'; readonly id: string }

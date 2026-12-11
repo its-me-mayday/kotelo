@@ -1,6 +1,6 @@
-export { err, ok, type Err, type Ok, type Result } from './result.js';
-export { Email, type InvalidEmail } from './email.js';
-export { addMonths, validDate } from './dates.js';
-export { formatAmountInput, parseAmount } from './money.js';
-export { isRecurrence, recurrences, type Recurrence } from './recurrence.js';
-export { normalize } from './text.js';
+export { err, ok, type Err, type Ok, type Result } from './result';
+export { Email, type InvalidEmail } from './email';
+export { addMonths, validDate } from './dates';
+export { formatAmountInput, parseAmount } from './money';
+export { isRecurrence, recurrences, type Recurrence } from './recurrence';
+export { normalize } from './text';

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { readContractForm, readTerminationForm } from './contract-draft.js';
+import { readContractForm, readTerminationForm } from './contract-draft';
 
 const owners = { homeIds: ['h-main'], memberIds: ['m-luca'] };
 

@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { addMonths, validDate } from './dates.js';
-import { formatAmountInput, parseAmount } from './money.js';
-import { isRecurrence, recurrences } from './recurrence.js';
-import { normalize } from './text.js';
+import { addMonths, validDate } from './dates';
+import { formatAmountInput, parseAmount } from './money';
+import { isRecurrence, recurrences } from './recurrence';
+import { normalize } from './text';
 
 describe('normalize', () => {
   it('lowercases, drops accents and apostrophes', () => {

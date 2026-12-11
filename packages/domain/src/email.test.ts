@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { Email } from './email.js';
+import { Email } from './email';
 
 const createValid = (input: string): Email => {
   const result = Email.create(input);

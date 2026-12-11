@@ -7,14 +7,14 @@ export {
   type ModuleDeclaration,
   type ModuleManifest,
   type ModuleProvides,
-} from './manifest.js';
+} from './manifest';
 export {
   createRegistry,
   parseEnabled,
   type Registry,
   type RegistryInput,
   type RegistryProblem,
-} from './registry.js';
+} from './registry';
 export {
   addMonths,
   err,

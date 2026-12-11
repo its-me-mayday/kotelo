@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { defineModule } from './manifest.js';
-import { createRegistry, parseEnabled } from './registry.js';
+import { defineModule } from './manifest';
+import { createRegistry, parseEnabled } from './registry';
 
 const home = defineModule({
   id: 'home',
