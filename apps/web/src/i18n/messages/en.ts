@@ -308,16 +308,7 @@ export const en = {
   'family.kinship.other': 'Family',
   'family.age.one': '1 year old',
   'family.age.other': '{count} years old',
-  'family.noBirth': 'Birth date not set',
-  'family.parents': 'Child of {names}',
-  'family.partners': 'With {names}',
   'family.guardians': 'Looked after by {names} until 18',
-  'family.account': 'Has an account',
-  'family.noAccount': 'No account',
-  'family.documents.one': '1 document',
-  'family.documents.other': '{count} documents',
-  'family.contracts.one': '1 contract',
-  'family.contracts.other': '{count} contracts',
   'family.empty': 'No one in the family yet.',
 } as const;
 

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   ageOn,
+  buildBranches,
   buildFamily,
   childrenOf,
   isMinorOn,
@@ -161,5 +162,71 @@ describe('buildFamily', () => {
       today,
     );
     expect(cycle.byId.size).toBe(2);
+  });
+});
+
+describe('buildBranches', () => {
+  const ids = (branches: ReturnType<typeof buildBranches>): unknown =>
+    branches.map((branch) => ({
+      members: branch.members.map((member) => member.id),
+      children: ids(branch.children),
+    }));
+
+  it('hangs children under their parents and keeps couples as one branch', () => {
+    const view = buildFamily(people, relations, guardianships, 'luca', today);
+    expect(ids(buildBranches(view))).toEqual([
+      {
+        members: ['nonna'],
+        children: [
+          {
+            members: ['zio'],
+            children: [],
+          },
+          {
+            members: ['luca', 'nicole'],
+            children: [
+              { members: ['edo'], children: [] },
+              { members: ['ludo'], children: [] },
+            ],
+          },
+        ],
+      },
+      { members: ['amico'], children: [] },
+    ]);
+  });
+
+  it('hangs a couple under the parents of either partner', () => {
+    const view = buildFamily(
+      [person('nonno', '1950-01-01'), person('a', '1980-01-01'), person('b', '1981-01-01')],
+      [
+        { fromId: 'nonno', toId: 'b', kind: 'parent' },
+        { fromId: 'a', toId: 'b', kind: 'partner' },
+      ],
+      [],
+      'a',
+      today,
+    );
+    expect(ids(buildBranches(view))).toEqual([
+      { members: ['nonno'], children: [{ members: ['a', 'b'], children: [] }] },
+    ]);
+  });
+
+  it('never loses people caught in a corrupt cycle', () => {
+    const view = buildFamily(
+      [person('a', null), person('b', null)],
+      [
+        { fromId: 'a', toId: 'b', kind: 'parent' },
+        { fromId: 'b', toId: 'a', kind: 'parent' },
+      ],
+      [],
+      'a',
+      today,
+    );
+    const flat = (branches: ReturnType<typeof buildBranches>): string[] =>
+      branches.flatMap((branch) => [
+        ...branch.members.map((member) => member.id),
+        ...flat(branch.children),
+      ]);
+    expect(flat(buildBranches(view)).sort()).toEqual(['a', 'b']);
   });
 });

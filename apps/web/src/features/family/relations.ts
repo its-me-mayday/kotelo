@@ -194,3 +194,65 @@ export const buildFamily = (
   ).filter((generation) => generation.length > 0);
   return { generations, byId: new Map(detailed.map((person) => [person.id, person])) };
 };
+
+export interface FamilyBranch {
+  readonly members: readonly FamilyPerson[];
+  readonly children: readonly FamilyBranch[];
+}
+
+export const buildBranches = (view: FamilyView): readonly FamilyBranch[] => {
+  const people = view.generations.flat();
+  const unitIndex = new Map<string, number>();
+  const units: FamilyPerson[][] = [];
+  people.forEach((person) => {
+    if (unitIndex.has(person.id)) {
+      return;
+    }
+    const members: FamilyPerson[] = [];
+    const queue = [person];
+    while (queue.length > 0) {
+      const next = queue.shift();
+      if (next === undefined || unitIndex.has(next.id)) {
+        continue;
+      }
+      unitIndex.set(next.id, units.length);
+      members.push(next);
+      next.partners.forEach((id) => {
+        const partner = view.byId.get(id);
+        if (partner !== undefined) {
+          queue.push(partner);
+        }
+      });
+    }
+    units.push(members);
+  });
+  const parentUnit = (members: readonly FamilyPerson[]): number | undefined => {
+    const parent = members.flatMap((member) => member.parents).find((id) => unitIndex.has(id));
+    return parent === undefined ? undefined : unitIndex.get(parent);
+  };
+  const childrenOfUnit = new Map<number, number[]>();
+  const roots: number[] = [];
+  units.forEach((members, index) => {
+    const parent = parentUnit(members);
+    if (parent === undefined || parent === index) {
+      roots.push(index);
+    } else {
+      childrenOfUnit.set(parent, [...(childrenOfUnit.get(parent) ?? []), index]);
+    }
+  });
+  const seen = new Set<number>();
+  const grow = (index: number): FamilyBranch => {
+    seen.add(index);
+    return {
+      members: units[index] ?? [],
+      children: (childrenOfUnit.get(index) ?? []).filter((child) => !seen.has(child)).map(grow),
+    };
+  };
+  const branches = roots.map(grow);
+  units.forEach((_, index) => {
+    if (!seen.has(index)) {
+      branches.push(grow(index));
+    }
+  });
+  return branches;
+};

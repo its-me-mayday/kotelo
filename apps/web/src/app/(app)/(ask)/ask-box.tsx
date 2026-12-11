@@ -86,6 +86,8 @@ export function AskBox({
         >
           <svg
             viewBox="0 0 100 100"
+            width="100"
+            height="100"
             className="absolute inset-0 size-full -rotate-[70deg] text-moss"
             aria-hidden="true"
           >

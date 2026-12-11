@@ -38,6 +38,8 @@ export function Oiva({ round = false, title, eyes = 'blinking', ...props }: Oiva
       viewBox={`0 0 ${String(box)} ${String(box)}`}
       role={title === undefined ? undefined : 'img'}
       aria-hidden={title === undefined ? true : undefined}
+      width={32}
+      height={32}
       {...props}
     >
       {title !== undefined && <title>{title}</title>}

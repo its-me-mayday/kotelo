@@ -1,181 +1,143 @@
 import {
-  loadContracts,
-  loadDocuments,
   loadGuardianships,
   loadMembers,
   loadRelations,
   loadViewer,
 } from '../../../adapters/supabase/readers';
-import { buildFamily, type FamilyPerson } from '../../../features/family/relations';
+import {
+  buildBranches,
+  buildFamily,
+  type FamilyBranch,
+  type FamilyPerson,
+} from '../../../features/family/relations';
 import type { Locale } from '../../../i18n/i18n';
 import { appTimeZone, requestLocale, requestTranslator } from '../../../i18n/server';
 import { isoDateIn } from '../../../lib/format';
 
 type Translate = Awaited<ReturnType<typeof requestTranslator>>['t'];
 
-interface Counts {
-  readonly documents: number;
-  readonly contracts: number;
+interface Context {
+  readonly names: ReadonlyMap<string, string>;
+  readonly locale: Locale;
+  readonly t: Translate;
 }
 
-const couples = (generation: readonly FamilyPerson[]): readonly (readonly FamilyPerson[])[] => {
-  const groups: FamilyPerson[][] = [];
-  generation.forEach((person) => {
-    const last = groups.at(-1);
-    if (last?.at(-1)?.partners.includes(person.id) === true) {
-      last.push(person);
-    } else {
-      groups.push([person]);
-    }
-  });
-  return groups;
-};
-
-function PersonCard({
-  person,
-  names,
-  counts,
-  index,
-  locale,
-  t,
-}: {
-  person: FamilyPerson;
-  locale: Locale;
-  names: ReadonlyMap<string, string>;
-  counts: Counts;
-  index: number;
-  t: Translate;
-}) {
-  const nameList = (ids: readonly string[]): string =>
-    new Intl.ListFormat(locale, { style: 'long', type: 'conjunction' }).format(
-      ids.map((id) => names.get(id) ?? ''),
-    );
+function Person({ person, context }: { person: FamilyPerson; context: Context }) {
+  const { names, locale, t } = context;
   const isSelf = person.kinship === 'self';
+  const guardians = new Intl.ListFormat(locale, { style: 'long', type: 'conjunction' }).format(
+    person.guardians.map((id) => names.get(id) ?? ''),
+  );
+  const meta = [
+    person.age === null ? null : t('family.age', { count: person.age }),
+    person.kinship === 'other' ? null : t(`family.kinship.${person.kinship}`),
+  ].filter((part) => part !== null);
   return (
-    <article
-      className={`animate-rise w-64 rounded-[var(--radius-card)] border p-4 ${
-        isSelf ? 'border-accent/40 bg-accent-soft/50' : 'border-line bg-surface'
-      }`}
-      style={{ '--i': index + 2 }}
-    >
-      <div className="flex items-center gap-3">
-        <span
-          className={`grid size-12 shrink-0 place-items-center rounded-full text-lg font-medium ${
-            isSelf ? 'bg-accent text-surface' : 'bg-accent-soft text-accent'
-          }`}
-        >
-          {person.displayName.charAt(0)}
-        </span>
-        <div className="min-w-0">
-          <h2 className="truncate font-display text-xl leading-tight">{person.displayName}</h2>
-          <p className="text-sm text-muted">
-            {person.age === null ? t('family.noBirth') : t('family.age', { count: person.age })}
-          </p>
-        </div>
-      </div>
-      <p
-        className={`mt-3 inline-block rounded-full px-2.5 py-0.5 text-xs font-medium ${
-          isSelf ? 'bg-accent text-surface' : 'bg-paper text-accent'
+    <div className="flex w-36 flex-col items-center text-center">
+      <span
+        className={`grid size-14 place-items-center rounded-full font-display text-xl ${
+          isSelf ? 'bg-accent text-surface' : 'bg-accent-soft text-accent'
         }`}
       >
-        {t(`family.kinship.${person.kinship}`)}
-      </p>
-      <ul className="mt-3 space-y-1 text-xs text-muted">
-        {person.parents.length > 0 && (
-          <li>{t('family.parents', { names: nameList(person.parents) })}</li>
-        )}
-        {person.partners.length > 0 && (
-          <li>{t('family.partners', { names: nameList(person.partners) })}</li>
-        )}
-        {person.guardians.length > 0 && (
-          <li className="text-warn">
-            {t('family.guardians', { names: nameList(person.guardians) })}
-          </li>
-        )}
-        <li>{person.hasAccount ? t('family.account') : t('family.noAccount')}</li>
-        {(counts.documents > 0 || counts.contracts > 0) && (
-          <li className="pt-1 text-ink">
-            {[
-              counts.documents > 0 ? t('family.documents', { count: counts.documents }) : '',
-              counts.contracts > 0 ? t('family.contracts', { count: counts.contracts }) : '',
-            ]
-              .filter((part) => part !== '')
-              .join(' · ')}
-          </li>
-        )}
-      </ul>
-    </article>
+        {person.displayName.charAt(0)}
+      </span>
+      <span className="mt-2 font-display text-lg leading-tight">{person.displayName}</span>
+      {meta.length > 0 && <span className="mt-0.5 text-xs text-muted">{meta.join(' · ')}</span>}
+      {person.guardians.length > 0 && (
+        <span className="mt-1 text-xs text-warn">
+          {t('family.guardians', { names: guardians })}
+        </span>
+      )}
+    </div>
+  );
+}
+
+function Branch({ branch, context }: { branch: FamilyBranch; context: Context }) {
+  return (
+    <div className="flex flex-col items-center">
+      <div className="flex items-start">
+        {branch.members.map((person, position) => (
+          <div key={person.id} className="flex items-start">
+            {position > 0 && <span aria-hidden className="mt-7 h-px w-8 bg-moss" />}
+            <Person person={person} context={context} />
+          </div>
+        ))}
+      </div>
+      {branch.children.length > 0 && (
+        <>
+          <span aria-hidden className="h-8 w-px bg-moss/50" />
+          <div className="flex items-start">
+            {branch.children.map((child, position) => {
+              const only = branch.children.length === 1;
+              const first = position === 0;
+              const last = position === branch.children.length - 1;
+              return (
+                <div
+                  key={child.members.map((person) => person.id).join('-')}
+                  className="relative flex flex-col items-center px-3"
+                >
+                  {!only && (
+                    <span
+                      aria-hidden
+                      className={`absolute top-0 h-px bg-moss/50 ${
+                        first ? 'left-1/2 right-0' : last ? 'left-0 right-1/2' : 'inset-x-0'
+                      }`}
+                    />
+                  )}
+                  <span aria-hidden className="h-8 w-px bg-moss/50" />
+                  <Branch branch={child} context={context} />
+                </div>
+              );
+            })}
+          </div>
+        </>
+      )}
+    </div>
   );
 }
 
 export default async function FamilyPage() {
-  const [viewer, members, relations, guardianships, documents, contracts, { t }, locale] =
-    await Promise.all([
-      loadViewer(),
-      loadMembers(),
-      loadRelations(),
-      loadGuardianships(),
-      loadDocuments(),
-      loadContracts(),
-      requestTranslator(),
-      requestLocale(),
-    ]);
-  const today = isoDateIn(new Date(), appTimeZone());
+  const [viewer, members, relations, guardianships, { t }, locale] = await Promise.all([
+    loadViewer(),
+    loadMembers(),
+    loadRelations(),
+    loadGuardianships(),
+    requestTranslator(),
+    requestLocale(),
+  ]);
   const family = buildFamily(
     members,
     relations,
     guardianships,
     viewer?.membership?.memberId ?? '',
-    today,
+    isoDateIn(new Date(), appTimeZone()),
   );
-  const names = new Map(members.map((member) => [member.id, member.displayName]));
-  const countsOf = (person: FamilyPerson): Counts => ({
-    documents: documents.filter((document) => document.subjectName === person.displayName).length,
-    contracts: contracts.filter((contract) => contract.memberId === person.id).length,
-  });
-  let index = 0;
+  const branches = buildBranches(family);
+  const context: Context = {
+    names: new Map(members.map((member) => [member.id, member.displayName])),
+    locale,
+    t,
+  };
 
   return (
     <main className="pt-6 pb-10">
-      <div className="animate-rise mb-8" style={{ '--i': 1 }}>
+      <div className="animate-rise mb-10" style={{ '--i': 1 }}>
         <h1 className="font-display text-3xl font-normal sm:text-4xl">{t('family.title')}</h1>
         <p className="mt-1 text-muted">{t('family.subtitle')}</p>
       </div>
-      {family.generations.length === 0 ? (
+      {branches.length === 0 ? (
         <p className="text-muted">{t('family.empty')}</p>
       ) : (
-        <div className="flex flex-col items-center">
-          {family.generations.map((generation, level) => (
-            <div key={generation.map((person) => person.id).join('-')} className="contents">
-              {level > 0 && <span aria-hidden className="h-8 w-px bg-line" />}
-              <div className="flex flex-wrap items-center justify-center gap-x-10 gap-y-5">
-                {couples(generation).map((group) => (
-                  <div
-                    key={group.map((person) => person.id).join('-')}
-                    className="flex items-center"
-                  >
-                    {group.map((person, position) => {
-                      index += 1;
-                      return (
-                        <div key={person.id} className="flex items-stretch">
-                          {position > 0 && (
-                            <span aria-hidden className="h-px w-6 self-center bg-accent/50" />
-                          )}
-                          <PersonCard
-                            person={person}
-                            names={names}
-                            counts={countsOf(person)}
-                            index={index}
-                            locale={locale}
-                            t={t}
-                          />
-                        </div>
-                      );
-                    })}
-                  </div>
-                ))}
-              </div>
-            </div>
+        <div
+          className="animate-rise flex flex-wrap items-start justify-center gap-x-16 gap-y-12 overflow-x-auto pb-4"
+          style={{ '--i': 2 }}
+        >
+          {branches.map((branch) => (
+            <Branch
+              key={branch.members.map((person) => person.id).join('-')}
+              branch={branch}
+              context={context}
+            />
           ))}
         </div>
       )}
