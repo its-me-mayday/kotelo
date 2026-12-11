@@ -15,7 +15,8 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "check:comments": "node tools/bin/check-comments.ts",
-    "verify": "pnpm format:check && pnpm check:comments && pnpm typecheck && pnpm lint && pnpm test:coverage"
+    "check:boundaries": "node tools/bin/check-boundaries.ts",
+    "verify": "pnpm format:check && pnpm check:comments && pnpm check:boundaries && pnpm typecheck && pnpm lint && pnpm test:coverage"
   },
   "devDependencies": {
     "prettier": "^3.10.2"
