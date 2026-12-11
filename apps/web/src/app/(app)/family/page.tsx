@@ -16,7 +16,7 @@ import {
 import type { Locale } from '../../../i18n/i18n';
 import { appTimeZone, requestLocale, requestTranslator } from '../../../i18n/server';
 import { isoDateIn } from '../../../lib/format';
-import { AddPersonForm } from './person-forms';
+import { AddPersonForm, InviteForm } from './person-forms';
 
 type Translate = Awaited<ReturnType<typeof requestTranslator>>['t'];
 
@@ -156,6 +156,32 @@ export default async function FamilyPage() {
           <summary className="cursor-pointer text-sm font-medium">{t('family.add')}</summary>
           <p className="mt-2 mb-4 text-xs text-muted">{t('family.add.hint')}</p>
           <AddPersonForm labels={formLabels(t)} />
+        </details>
+      )}
+      {membership !== null && canManageFamily(membership) && (
+        <details className="mx-auto mt-4 max-w-xl rounded-[var(--radius-card)] border border-line bg-surface p-5">
+          <summary className="cursor-pointer text-sm font-medium">{t('family.invite')}</summary>
+          <p className="mt-2 mb-4 text-xs text-muted">{t('family.invite.hint')}</p>
+          <InviteForm
+            labels={{
+              email: t('family.invite.email'),
+              name: t('family.invite.name'),
+              role: t('family.invite.role'),
+              roles: {
+                member: t('family.invite.role.member'),
+                viewer: t('family.invite.role.viewer'),
+                admin: t('family.invite.role.admin'),
+              },
+              send: t('family.invite.send'),
+              link: t('family.invite.link'),
+              problem: t('family.invite.problem'),
+              failures: {
+                forbidden: t('family.failure.forbidden'),
+                duplicate: t('family.invite.duplicate'),
+                database: t('family.failure.database'),
+              },
+            }}
+          />
         </details>
       )}
     </main>

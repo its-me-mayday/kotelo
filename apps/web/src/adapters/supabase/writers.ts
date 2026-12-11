@@ -1,5 +1,6 @@
 import type { Membership, StoredFile } from '../../features/documents/detail';
 import { objectPath, type DocumentDraft } from '../../features/documents/draft';
+import type { InviteDraft } from '../../features/family/invite-draft';
 import type { LinkRow, PersonInput } from '../../features/family/person-draft';
 import type { ContractDraft, TerminationDraft } from '@kotelo/home';
 import type { FactInput } from '../../features/knowledge/facts';
@@ -327,4 +328,36 @@ export const recordFact = async (
       .select('id')
       .single<{ id: string }>(),
   );
+};
+
+export type InviteOutcome =
+  | { readonly ok: true; readonly token: string }
+  | { readonly ok: false; readonly reason: 'duplicate' | 'forbidden' | 'database' };
+
+export const createInvitation = async (
+  membership: Membership,
+  invite: InviteDraft,
+): Promise<InviteOutcome> => {
+  const supabase = await supabaseServerClient();
+  const result = await supabase.rpc('create_invitation', {
+    target_family: membership.familyId,
+    invitee_email: invite.email,
+    invitee_name: invite.name,
+    invitee_role: invite.role,
+  });
+  const token: unknown = result.data;
+  if (result.error === null && typeof token === 'string') {
+    return { ok: true, token };
+  }
+  const code = result.error?.code;
+  if (code === '23505') {
+    return { ok: false, reason: 'duplicate' };
+  }
+  return { ok: false, reason: code === '42501' ? 'forbidden' : 'database' };
+};
+
+export const acceptInvitation = async (token: string): Promise<boolean> => {
+  const supabase = await supabaseServerClient();
+  const { error } = await supabase.rpc('accept_invitation', { token });
+  return error === null;
 };

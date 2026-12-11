@@ -4,6 +4,7 @@ import type { DocumentDraft } from '../../features/documents/draft';
 const state = vi.hoisted(() => ({
   calls: [] as string[],
   failures: new Set<string>(),
+  rpcCode: '',
   deletedRows: [{ id: 'd1' }] as { id: string }[],
 }));
 
@@ -73,6 +74,14 @@ vi.mock('./server-client', () => ({
           },
         }),
       }),
+      rpc: (name: string, params: unknown) => {
+        state.calls.push(`rpc ${name} ${JSON.stringify(params)}`);
+        return Promise.resolve(
+          state.failures.has(`rpc.${name}`)
+            ? { error: { message: 'x', code: state.rpcCode }, data: null }
+            : { error: null, data: name === 'create_invitation' ? 'tok-1' : null },
+        );
+      },
       storage: {
         from: () => ({
           upload: (path: string, _content: Blob, options: { contentType: string }) => {
@@ -89,7 +98,9 @@ vi.mock('./server-client', () => ({
 }));
 
 const {
+  acceptInvitation,
   addLink,
+  createInvitation,
   createContract,
   createPerson,
   removeLink,
@@ -440,5 +451,39 @@ describe('recordFact', () => {
     expect(state.calls[0]).toContain('"version":2,"supersedes":"f1"');
     state.failures.add('facts.insert');
     expect(await recordFact(membership, input)).toEqual({ ok: false, reason: 'database' });
+  });
+});
+
+describe('invitations', () => {
+  beforeEach(() => {
+    state.calls.length = 0;
+    state.failures.clear();
+    state.rpcCode = '';
+  });
+
+  const invite = { email: 'nonna@example.it', name: 'Nonna', role: 'viewer' as const };
+
+  it('creates an invitation and hands back its token', async () => {
+    expect(await createInvitation(membership, invite)).toEqual({ ok: true, token: 'tok-1' });
+    expect(state.calls[0]).toBe(
+      'rpc create_invitation {"target_family":"fam","invitee_email":"nonna@example.it","invitee_name":"Nonna","invitee_role":"viewer"}',
+    );
+  });
+
+  it('tells a duplicate, a refusal and a failure apart', async () => {
+    state.failures.add('rpc.create_invitation');
+    state.rpcCode = '23505';
+    expect(await createInvitation(membership, invite)).toEqual({ ok: false, reason: 'duplicate' });
+    state.rpcCode = '42501';
+    expect(await createInvitation(membership, invite)).toEqual({ ok: false, reason: 'forbidden' });
+    state.rpcCode = 'XX000';
+    expect(await createInvitation(membership, invite)).toEqual({ ok: false, reason: 'database' });
+  });
+
+  it('accepts an invitation by its token', async () => {
+    expect(await acceptInvitation('tok-1')).toBe(true);
+    expect(state.calls[0]).toBe('rpc accept_invitation {"token":"tok-1"}');
+    state.failures.add('rpc.accept_invitation');
+    expect(await acceptInvitation('tok-1')).toBe(false);
   });
 });

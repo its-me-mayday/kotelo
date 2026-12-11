@@ -3,8 +3,10 @@
 import { useActionState } from 'react';
 import type { FormLabels, LinkLabels } from '../../../features/family/labels';
 import type { PersonProblem } from '../../../features/family/person-draft';
+import { initialInviteState, type InviteFailure } from '../../../features/family/invite-state';
 import { initialFamilyState, type FamilyState } from '../../../features/family/state';
 import { addPerson, editPerson, linkPerson } from './actions';
+import { inviteMember } from './invite-actions';
 
 const inputClass =
   'mt-1 w-full rounded-2xl border border-line bg-paper/60 px-4 py-2.5 text-[15px] outline-none transition focus:border-accent focus:bg-surface focus:ring-4 focus:ring-accent/15';
@@ -132,6 +134,70 @@ export function LinkForm({
         <p role="alert" className="w-full text-sm text-warn">
           {labels.failures[state.failure]}
         </p>
+      )}
+    </form>
+  );
+}
+
+export interface InviteLabels {
+  readonly email: string;
+  readonly name: string;
+  readonly role: string;
+  readonly roles: Readonly<{ member: string; viewer: string; admin: string }>;
+  readonly send: string;
+  readonly link: string;
+  readonly problem: string;
+  readonly failures: Readonly<Record<InviteFailure, string>>;
+}
+
+export function InviteForm({ labels }: { labels: InviteLabels }) {
+  const [state, action, pending] = useActionState(inviteMember, initialInviteState);
+  const failure = state.failure === null ? null : labels.failures[state.failure];
+  return (
+    <form key={state.sent} action={action} className="grid gap-3 sm:grid-cols-2">
+      <label className="block text-sm">
+        {labels.email}
+        <input name="email" type="email" required maxLength={254} className={inputClass} />
+      </label>
+      <label className="block text-sm">
+        {labels.name}
+        <input name="name" required maxLength={100} className={inputClass} />
+      </label>
+      <label className="block text-sm sm:col-span-2">
+        {labels.role}
+        <select name="role" defaultValue="member" className={inputClass}>
+          <option value="member">{labels.roles.member}</option>
+          <option value="viewer">{labels.roles.viewer}</option>
+          <option value="admin">{labels.roles.admin}</option>
+        </select>
+      </label>
+      <div className="flex items-center gap-4 sm:col-span-2">
+        <button type="submit" disabled={pending} className={buttonClass}>
+          {labels.send}
+        </button>
+        {Object.keys(state.errors).length > 0 && (
+          <p role="alert" className="text-sm text-warn">
+            {labels.problem}
+          </p>
+        )}
+        {failure !== null && (
+          <p role="alert" className="text-sm text-warn">
+            {failure}
+          </p>
+        )}
+      </div>
+      {state.link !== null && (
+        <label className="block text-sm sm:col-span-2">
+          {labels.link}
+          <input
+            readOnly
+            value={state.link}
+            onFocus={(event) => {
+              event.currentTarget.select();
+            }}
+            className={inputClass}
+          />
+        </label>
       )}
     </form>
   );
