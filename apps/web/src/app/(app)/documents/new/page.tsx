@@ -1,9 +1,10 @@
 import { redirect } from 'next/navigation';
-import { loadMembers, loadViewer } from '../../../../adapters/supabase/readers';
+import { loadHomes, loadMembers, loadViewer } from '../../../../adapters/supabase/readers';
+import { contractEditorLabels } from '../../../../features/house/contract-labels';
 import { canContribute } from '../../../../features/documents/detail';
 import { visibilities } from '../../../../features/documents/filter';
 import { categoryGroups } from '../../../../features/today/labels';
-import { requestTranslator } from '../../../../i18n/server';
+import { requestLocale, requestTranslator } from '../../../../i18n/server';
 import { UploadForm } from './upload-form';
 
 const problems = [
@@ -19,10 +20,12 @@ const problems = [
 const failures = ['forbidden', 'database', 'storage', 'missing'] as const;
 
 export default async function NewDocumentPage() {
-  const [viewer, members, { t }] = await Promise.all([
+  const [viewer, members, homes, { t }, locale] = await Promise.all([
     loadViewer(),
     loadMembers(),
+    loadHomes(),
     requestTranslator(),
+    requestLocale(),
   ]);
   const membership = viewer?.membership ?? null;
   if (membership === null || !canContribute(membership)) {
@@ -38,6 +41,8 @@ export default async function NewDocumentPage() {
       <UploadForm
         viewerId={membership.memberId}
         members={members}
+        homes={homes}
+        locale={locale}
         labels={{
           drop: t('upload.drop'),
           choose: t('upload.choose'),
@@ -97,6 +102,21 @@ export default async function NewDocumentPage() {
             title: t('deadline.title'),
             dueOn: t('deadline.dueOn'),
             amount: t('deadline.amount'),
+            recurrence: t('deadline.recurrence'),
+            recurrences: {
+              none: t('deadline.recurrence.none'),
+              monthly: t('today.recurrence.monthly'),
+              bimonthly: t('today.recurrence.bimonthly'),
+              quarterly: t('today.recurrence.quarterly'),
+              semiannual: t('today.recurrence.semiannual'),
+              yearly: t('today.recurrence.yearly'),
+            },
+          },
+          contract: {
+            ...contractEditorLabels(t),
+            toggle: t('contract.form.toggle'),
+            hint: t('contract.form.hint'),
+            invalid: t('contract.form.invalid'),
           },
           failures: Object.fromEntries(
             failures.map((failure) => [failure, t(`failure.${failure}`)]),

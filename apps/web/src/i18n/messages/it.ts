@@ -257,4 +257,5 @@ export const it: Readonly<Record<MessageKey, string>> = {
   'contract.form.invalid': 'Controlla i dati del contratto.',
   'deadline.recurrence': 'Si ripete',
   'deadline.recurrence.none': 'Mai',
+  'today.autoPay': 'addebito automatico',
 };

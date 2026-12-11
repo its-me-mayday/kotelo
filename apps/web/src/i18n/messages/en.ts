@@ -255,6 +255,7 @@ export const en = {
   'contract.form.invalid': 'Check the contract details.',
   'deadline.recurrence': 'Repeats',
   'deadline.recurrence.none': 'Never',
+  'today.autoPay': 'paid by direct debit',
 } as const;
 
 export type MessageKey = keyof typeof en;

@@ -3,6 +3,7 @@ import {
   daysBetween,
   groupDeadlines,
   nextDeadline,
+  settle,
   upcomingCount,
   type Deadline,
 } from './schedule';
@@ -16,6 +17,7 @@ const deadline = (id: string, dueOn: string, completed = false): Deadline => ({
   documentId: null,
   documentTitle: null,
   completed,
+  autoPay: false,
 });
 
 const today = '2026-12-11';
@@ -95,5 +97,31 @@ describe('upcomingCount', () => {
     ];
 
     expect(upcomingCount(deadlines, today, 30)).toBe(3);
+  });
+});
+
+describe('automatic payments', () => {
+  const debit = (dueOn: string, recurrence: Deadline['recurrence']): Deadline => ({
+    ...deadline('rid', dueOn),
+    recurrence,
+    autoPay: true,
+  });
+
+  it('moves a paid debit to its next installment instead of flagging it', () => {
+    expect(settle(debit('2026-10-31', 'monthly'), today)?.dueOn).toBe('2026-12-31');
+    expect(settle(debit('2026-11-20', 'bimonthly'), today)?.dueOn).toBe('2027-01-20');
+    expect(settle(debit('2026-12-11', 'monthly'), today)?.dueOn).toBe('2026-12-11');
+    expect(settle(debit('2026-12-01', 'none'), today)).toBeNull();
+    expect(settle(deadline('manual', '2026-12-01'), today)?.dueOn).toBe('2026-12-01');
+  });
+
+  it('never puts debits among overdue deadlines nor in the count of things to do', () => {
+    const list = [
+      debit('2026-12-01', 'monthly'),
+      debit('2026-12-13', 'monthly'),
+      deadline('a', '2026-12-14'),
+    ];
+    expect(groupDeadlines(list, today).find((group) => group.key === 'overdue')).toBeUndefined();
+    expect(upcomingCount(list, today, 30)).toBe(1);
   });
 });

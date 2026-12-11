@@ -1,5 +1,5 @@
 import { normalize } from '../../lib/search';
-import type { Recurrence } from '../today/schedule';
+import { addMonths, type Recurrence } from '../today/schedule';
 
 export const homeKinds = [
   'electricity',
@@ -84,16 +84,6 @@ export const monthlyCents = (amountCents: number | null, frequency: Frequency | 
     return 0;
   }
   return Math.round(amountCents / monthsBetween[frequency]);
-};
-
-const addMonths = (isoDay: string, months: number): string => {
-  const [year, month, day] = isoDay.split('-').map(Number) as [number, number, number];
-  const target = new Date(Date.UTC(year, month - 1 + months, 1));
-  const lastDay = new Date(
-    Date.UTC(target.getUTCFullYear(), target.getUTCMonth() + 1, 0),
-  ).getUTCDate();
-  target.setUTCDate(Math.min(day, lastDay));
-  return target.toISOString().slice(0, 10);
 };
 
 export interface Installment {

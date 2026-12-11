@@ -90,7 +90,7 @@ function DeadlineRow({
   const { day, month } = dayAndMonth(locale, deadline.dueOn);
   const late = deadline.days < 0;
   const recurrence = recurrenceLabel(t, deadline);
-  const details = [deadline.documentTitle, recurrence]
+  const details = [deadline.documentTitle, recurrence, deadline.autoPay ? t('today.autoPay') : null]
     .filter((value) => value !== null)
     .join(' · ');
   return (

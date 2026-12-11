@@ -32,6 +32,18 @@ import { visibilities, type Visibility } from '../../../../features/documents/fi
 import { categoryGroups, type CategoryGroup } from '../../../../features/today/labels';
 import { readableKind, type Proposal } from '../../../../features/reading/proposal';
 import { formatAmountInput } from '../../../../features/today/deadline-draft';
+import { ContractEditor } from '../../../../components/contract-editor';
+import {
+  contractFieldsFrom,
+  deadlineFromContract,
+  emptyContractFields,
+  type ContractFields,
+} from '../../../../features/house/contract-fields';
+import type { ContractLabels } from '../../../../features/house/contract-labels';
+import { recurrenceOf, type Home } from '../../../../features/house/contracts';
+import type { Recurrence } from '../../../../features/today/schedule';
+import type { Locale } from '../../../../i18n/i18n';
+import { formatDate, formatMoney } from '../../../../lib/format';
 import {
   readWithOiva,
   uploadDocument,
@@ -80,8 +92,24 @@ interface Labels {
     readonly title: string;
     readonly dueOn: string;
     readonly amount: string;
+    readonly recurrence: string;
+    readonly recurrences: Readonly<Record<Recurrence, string>>;
+  };
+  readonly contract: ContractLabels & {
+    readonly toggle: string;
+    readonly hint: string;
+    readonly invalid: string;
   };
 }
+
+const recurrenceChoices: readonly Recurrence[] = [
+  'none',
+  'monthly',
+  'bimonthly',
+  'quarterly',
+  'semiannual',
+  'yearly',
+];
 
 type ReadingFailure = Extract<OivaReading, { ok: false }>['reason'];
 
@@ -135,10 +163,14 @@ function Field({
 export function UploadForm({
   viewerId,
   members,
+  homes,
+  locale,
   labels,
 }: {
   viewerId: string;
   members: readonly FamilyMember[];
+  homes: readonly Home[];
+  locale: Locale;
   labels: Labels;
 }) {
   const [state, action, pending] = useActionState(uploadDocument, initialState);
@@ -161,6 +193,9 @@ export function UploadForm({
   const [deadlineTitle, setDeadlineTitle] = useState('');
   const [deadlineDueOn, setDeadlineDueOn] = useState('');
   const [deadlineAmount, setDeadlineAmount] = useState('');
+  const [deadlineRecurrence, setDeadlineRecurrence] = useState<Recurrence>('none');
+  const [withContract, setWithContract] = useState(false);
+  const [contract, setContract] = useState<ContractFields>(emptyContractFields);
   const [reading, setReading] = useState<Reading>({ status: 'idle' });
   const filled = reading.status === 'done' ? 'animate-filled' : '';
 
@@ -243,11 +278,34 @@ export function UploadForm({
     setPrivacyEdited(true);
     setIssuedOn(proposal.issuedOn ?? '');
     setExpiresOn(proposal.expiresOn ?? '');
+    const fields =
+      proposal.contract === null
+        ? null
+        : contractFieldsFrom(proposal.contract, homes, proposal.subjectId ?? viewerId);
+    setWithContract(fields !== null);
+    setContract(fields ?? emptyContractFields);
+    const installment = proposal.contract?.installment ?? null;
     if (proposal.payment !== null) {
       setWithDeadline(true);
       setDeadlineTitle(proposal.payment.title);
       setDeadlineDueOn(proposal.payment.dueOn);
       setDeadlineAmount(formatAmountInput(proposal.payment.amountCents));
+      setDeadlineRecurrence(installment === null ? 'none' : recurrenceOf(installment.frequency));
+      return;
+    }
+    const fromContract =
+      fields === null || fields.kind === ''
+        ? null
+        : deadlineFromContract(
+            fields,
+            `${labels.contract.kinds[fields.kind]} · ${fields.provider}`,
+          );
+    if (fromContract !== null) {
+      setWithDeadline(true);
+      setDeadlineTitle(fromContract.title);
+      setDeadlineDueOn(fromContract.dueOn);
+      setDeadlineAmount(fromContract.amount);
+      setDeadlineRecurrence(fromContract.recurrence);
     }
   };
 
@@ -655,7 +713,7 @@ export function UploadForm({
           </label>
           {withDeadline && (
             <div
-              className={`animate-rise grid gap-3 rounded-2xl bg-accent-soft/50 p-4 sm:grid-cols-[2fr_1fr_1fr] ${filled}`}
+              className={`animate-rise grid gap-3 rounded-2xl bg-accent-soft/50 p-4 sm:grid-cols-[2fr_1fr_1fr_1fr] ${filled}`}
             >
               <label className="block text-xs text-muted">
                 {labels.deadline.title}
@@ -696,11 +754,64 @@ export function UploadForm({
                   className={`${inputClass} mt-1`}
                 />
               </label>
+              <label className="block text-xs text-muted">
+                {labels.deadline.recurrence}
+                <select
+                  name="deadlineRecurrence"
+                  value={deadlineRecurrence}
+                  onChange={(event) => {
+                    const next = recurrenceChoices.find((item) => item === event.target.value);
+                    setDeadlineRecurrence(next ?? 'none');
+                  }}
+                  className={`${inputClass} mt-1`}
+                >
+                  {recurrenceChoices.map((choice) => (
+                    <option key={choice} value={choice}>
+                      {labels.deadline.recurrences[choice]}
+                    </option>
+                  ))}
+                </select>
+              </label>
             </div>
           )}
           {state.errors.deadline !== undefined && (
             <p role="alert" className="animate-nudge text-sm text-warn">
               {labels.problems[state.errors.deadline]}
+            </p>
+          )}
+        </section>
+
+        <section className="animate-rise space-y-3" style={{ '--i': 10 }}>
+          <label className="flex cursor-pointer items-center gap-3 rounded-2xl border border-line bg-surface p-4 transition hover:border-ink/30">
+            <input
+              type="checkbox"
+              checked={withContract}
+              onChange={(event) => {
+                setWithContract(event.target.checked);
+              }}
+              className="size-4 accent-[var(--color-accent)]"
+            />
+            <span className="min-w-0 flex-1">
+              <span className="block text-sm font-medium">{labels.contract.toggle}</span>
+              <span className="block text-xs text-muted">{labels.contract.hint}</span>
+            </span>
+          </label>
+          {withContract && (
+            <div className={filled}>
+              <ContractEditor
+                fields={contract}
+                onChange={setContract}
+                homes={homes}
+                people={members}
+                labels={labels.contract}
+                formatDay={(day) => formatDate(locale, day)}
+                formatAmount={(cents) => formatMoney(locale, cents)}
+              />
+            </div>
+          )}
+          {state.errors.contract !== undefined && (
+            <p role="alert" className="animate-nudge text-sm text-warn">
+              {labels.contract.invalid}
             </p>
           )}
         </section>
@@ -714,7 +825,7 @@ export function UploadForm({
           </p>
         )}
 
-        <div className="animate-rise flex items-center gap-3 pt-2" style={{ '--i': 10 }}>
+        <div className="animate-rise flex items-center gap-3 pt-2" style={{ '--i': 11 }}>
           <button
             type="submit"
             disabled={pending}

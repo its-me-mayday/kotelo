@@ -9,6 +9,7 @@ export interface Deadline {
   readonly documentId: string | null;
   readonly documentTitle: string | null;
   readonly completed: boolean;
+  readonly autoPay: boolean;
 }
 
 export interface ScheduledDeadline extends Deadline {
@@ -40,9 +41,45 @@ const groupOf = (days: number): GroupKey => {
   return days <= 30 ? 'month' : 'later';
 };
 
+export const addMonths = (isoDay: string, months: number): string => {
+  const [year, month, day] = isoDay.split('-').map(Number) as [number, number, number];
+  const target = new Date(Date.UTC(year, month - 1 + months, 1));
+  const lastDay = new Date(
+    Date.UTC(target.getUTCFullYear(), target.getUTCMonth() + 1, 0),
+  ).getUTCDate();
+  target.setUTCDate(Math.min(day, lastDay));
+  return target.toISOString().slice(0, 10);
+};
+
+export const monthsBetweenRepeats: Readonly<Record<Recurrence, number>> = {
+  none: 0,
+  monthly: 1,
+  bimonthly: 2,
+  quarterly: 3,
+  semiannual: 6,
+  yearly: 12,
+};
+
+export const settle = (deadline: Deadline, today: string): Deadline | null => {
+  if (!deadline.autoPay || deadline.dueOn >= today) {
+    return deadline;
+  }
+  const step = monthsBetweenRepeats[deadline.recurrence];
+  if (step === 0) {
+    return null;
+  }
+  let repeats = 1;
+  while (addMonths(deadline.dueOn, step * repeats) < today) {
+    repeats += 1;
+  }
+  return { ...deadline, dueOn: addMonths(deadline.dueOn, step * repeats) };
+};
+
 const scheduleOpen = (deadlines: readonly Deadline[], today: string): ScheduledDeadline[] =>
   deadlines
     .filter((deadline) => !deadline.completed)
+    .map((deadline) => settle(deadline, today))
+    .filter((deadline) => deadline !== null)
     .map((deadline) => ({ ...deadline, days: daysBetween(today, deadline.dueOn) }))
     .sort((first, second) => first.days - second.days);
 
@@ -63,4 +100,6 @@ export const upcomingCount = (
   today: string,
   windowDays: number,
 ): number =>
-  scheduleOpen(deadlines, today).filter((deadline) => deadline.days <= windowDays).length;
+  scheduleOpen(deadlines, today).filter(
+    (deadline) => !deadline.autoPay && deadline.days <= windowDays,
+  ).length;

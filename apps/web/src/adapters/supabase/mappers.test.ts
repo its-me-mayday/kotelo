@@ -23,6 +23,7 @@ describe('toDeadline', () => {
       documentId: 'd1',
       documentTitle: 'Bollo auto',
       completed: false,
+      autoPay: false,
     });
   });
 

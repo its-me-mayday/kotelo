@@ -1,0 +1,52 @@
+import type { Translate } from '../../i18n/i18n';
+import { contractKinds, frequencies, type ContractKind, type Frequency } from './contracts';
+
+export interface ContractLabels {
+  readonly kind: string;
+  readonly provider: string;
+  readonly reference: string;
+  readonly owner: string;
+  readonly noHome: string;
+  readonly startsOn: string;
+  readonly endsOn: string;
+  readonly autoRenew: string;
+  readonly notice: string;
+  readonly amount: string;
+  readonly frequency: string;
+  readonly none: string;
+  readonly count: string;
+  readonly nextDueOn: string;
+  readonly highlights: string;
+  readonly schedule: string;
+  readonly kinds: Readonly<Record<ContractKind, string>>;
+  readonly frequencies: Readonly<Record<Frequency, string>>;
+}
+
+export const contractKindLabels = (t: Translate): Readonly<Record<ContractKind, string>> =>
+  Object.fromEntries(contractKinds.map((kind) => [kind, t(`contract.kind.${kind}`)])) as Record<
+    ContractKind,
+    string
+  >;
+
+export const contractEditorLabels = (t: Translate): ContractLabels => ({
+  kind: t('contract.form.kind'),
+  provider: t('contract.form.provider'),
+  reference: t('contract.reference'),
+  owner: t('contract.form.owner'),
+  noHome: t('contract.form.noHome'),
+  startsOn: t('contract.form.startsOn'),
+  endsOn: t('contract.form.endsOn'),
+  autoRenew: t('contract.autoRenew'),
+  notice: t('contract.form.notice'),
+  amount: t('contract.form.amount'),
+  frequency: t('contract.form.frequency'),
+  none: t('contract.form.none'),
+  count: t('contract.form.count'),
+  nextDueOn: t('contract.form.nextDueOn'),
+  highlights: t('contract.highlights'),
+  schedule: t('contract.schedule'),
+  kinds: contractKindLabels(t),
+  frequencies: Object.fromEntries(
+    frequencies.map((frequency) => [frequency, t(`contract.frequency.${frequency}`)]),
+  ) as Record<Frequency, string>,
+});
