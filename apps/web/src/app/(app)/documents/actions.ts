@@ -33,6 +33,7 @@ import {
   type DraftProblem,
 } from '../../../features/documents/draft';
 import type { ContractDraft } from '@kotelo/home';
+import { readWorkForm, workFacts, type WorkProposal } from '@kotelo/work';
 import { contractFacts, readContractForm, readTerminationForm } from '@kotelo/home';
 import { readDeadlineForm } from '../../../features/today/deadline-draft';
 import { appTimeZone, requestLocale } from '../../../i18n/server';
@@ -44,6 +45,7 @@ export interface UploadState {
   readonly errors: DraftErrors & {
     readonly deadline?: DraftProblem;
     readonly contract?: DraftProblem;
+    readonly work?: DraftProblem;
   };
   readonly failure: ActionFailure | null;
 }
@@ -81,6 +83,8 @@ export async function saveDocument(form: FormData): Promise<SaveOutcome> {
     homeIds: homes.map((home) => home.id),
     memberIds: members.map((member) => member.id),
   });
+  const workForm = readWorkForm(form);
+  const work = workForm.ok ? workForm.work : null;
   const termination = readTerminationForm(
     form,
     contracts.map((item) => item.id),
@@ -91,6 +95,7 @@ export async function saveDocument(form: FormData): Promise<SaveOutcome> {
     deadline === undefined ||
     contract === undefined ||
     termination === undefined ||
+    !workForm.ok ||
     !(content instanceof Blob)
   ) {
     const errors = result.ok ? {} : result.errors;
@@ -101,6 +106,7 @@ export async function saveDocument(form: FormData): Promise<SaveOutcome> {
           ...errors,
           ...(content instanceof Blob ? {} : { file: 'required' as const }),
           ...(deadline === undefined ? { deadline: 'invalid' as const } : {}),
+          ...(workForm.ok ? {} : { work: 'invalid' as const }),
           ...(contract === undefined || termination === undefined
             ? { contract: 'invalid' as const }
             : {}),
@@ -120,6 +126,9 @@ export async function saveDocument(form: FormData): Promise<SaveOutcome> {
       ? null
       : () => recordContractFacts(membership, created.id, result.draft.subjectId, contract),
     termination === null ? null : () => terminateContract(created.id, termination),
+    work === null
+      ? null
+      : () => recordWorkFacts(membership, created.id, result.draft.subjectId, work),
   ];
   for (const extra of extras) {
     const added = extra === null ? null : await extra();
@@ -135,6 +144,21 @@ export async function saveDocument(form: FormData): Promise<SaveOutcome> {
   }
   return { ok: true, id: created.id };
 }
+
+const recordWorkFacts = async (
+  membership: Membership,
+  documentId: string,
+  subjectId: string | null,
+  work: WorkProposal,
+): Promise<WriteOutcome> => {
+  for (const item of workFacts(work, { documentId, subjectId })) {
+    const recorded = await recordFact(membership, item);
+    if (!recorded.ok) {
+      return recorded;
+    }
+  }
+  return { ok: true, id: documentId };
+};
 
 const recordContractFacts = async (
   membership: Membership,

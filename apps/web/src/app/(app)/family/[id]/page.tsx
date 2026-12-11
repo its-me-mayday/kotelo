@@ -5,6 +5,7 @@ import {
   loadContracts,
   loadDeadlines,
   loadDocuments,
+  loadFacts,
   loadGuardianships,
   loadMembers,
   loadRelations,
@@ -12,9 +13,11 @@ import {
 } from '../../../../adapters/supabase/readers';
 import { formLabels, linkLabels } from '../../../../features/family/labels';
 import { canManageFamily } from '../../../../features/family/person-draft';
+import { factsOf, valueOf } from '../../../../features/knowledge/facts';
 import { buildFamily, type FamilyPerson } from '../../../../features/family/relations';
 import { contractKindLabels } from '../../../../features/house/contract-labels';
 import { scheduleOpen } from '../../../../features/today/schedule';
+import type { TranslationKey } from '../../../../i18n/i18n';
 import { appTimeZone, requestLocale, requestTranslator } from '../../../../i18n/server';
 import { formatDate, isoDateIn } from '../../../../lib/format';
 import { unlinkPerson } from '../actions';
@@ -80,6 +83,7 @@ export default async function PersonPage({ params }: { params: Promise<{ id: str
     documents,
     contracts,
     deadlines,
+    facts,
     { t },
     locale,
   ] = await Promise.all([
@@ -90,6 +94,7 @@ export default async function PersonPage({ params }: { params: Promise<{ id: str
     loadDocuments(),
     loadContracts(),
     loadDeadlines(),
+    loadFacts(),
     requestTranslator(),
     requestLocale(),
   ]);
@@ -122,6 +127,7 @@ export default async function PersonPage({ params }: { params: Promise<{ id: str
     ),
     today,
   );
+  const workFacts = factsOf(facts, person.id).filter((fact) => fact.module === 'work');
   const others = members
     .filter((member) => member.id !== person.id)
     .map((member) => ({ id: member.id, name: member.displayName }));
@@ -258,6 +264,30 @@ export default async function PersonPage({ params }: { params: Promise<{ id: str
               </li>
             ))}
           </ul>
+        </section>
+      )}
+
+      {workFacts.length > 0 && (
+        <section className="animate-rise" style={{ '--i': 5 }}>
+          <h2 className={sectionTitle}>{t('work.profile')}</h2>
+          <dl className="space-y-1.5">
+            {workFacts.map((fact) => (
+              <div key={fact.id} className="flex flex-wrap gap-x-3">
+                <dt className="w-44 shrink-0 text-sm text-muted">
+                  {t(`work.fact.${fact.kind}` as TranslationKey)}
+                </dt>
+                <dd>
+                  {fact.kind.startsWith('work.contract_type')
+                    ? t(`work.type.${fact.text ?? 'other'}` as TranslationKey)
+                    : valueOf(fact)}
+                  <span className="ml-2 text-xs text-muted">
+                    {t(`work.status.${fact.status}`)}
+                    {fact.validFrom === null ? '' : ` · ${formatDate(locale, fact.validFrom)}`}
+                  </span>
+                </dd>
+              </div>
+            ))}
+          </dl>
         </section>
       )}
 

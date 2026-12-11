@@ -137,6 +137,7 @@ const categoryPaths: Readonly<Record<CategoryGroup, ReactNode>> = {
       <path d="M6 16c.6-1.6 1.7-2.4 3-2.4s2.4.8 3 2.4M14.5 10h4M14.5 13.5h3" />
     </>
   ),
+  work: <path d="M4 8h16v11H4zM9 8V5h6v3M4 13h16" />,
   health: <path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z" />,
   home: <path d="M4 11 12 4l8 7v9H4zM10 20v-5h4v5" />,
   contract: (

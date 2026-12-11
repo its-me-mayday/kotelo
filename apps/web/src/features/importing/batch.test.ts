@@ -74,6 +74,7 @@ const proposal: Proposal = {
   expiresOn: null,
   payment: { title: 'Pagare la luce', amountCents: 8735, dueOn: '2026-12-20', directDebit: false },
   contract: null,
+  work: null,
   summary: 'Bolletta di novembre.',
   confidence: 'high',
 };

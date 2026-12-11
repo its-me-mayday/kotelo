@@ -142,6 +142,46 @@ describe('uploadDocument', () => {
     ]);
   });
 
+  const workFields = {
+    withWork: 'on',
+    workKind: 'payslip',
+    workEmployer: 'Acme',
+    workPeriod: '2026-11',
+    workGross: '2450',
+    workNet: '1850',
+  };
+
+  it('records the work facts of a payslip the family member confirmed', async () => {
+    state.facts.length = 0;
+    expect(await saveDocument(uploadForm(workFields))).toEqual({ ok: true, id: 'new-doc' });
+    expect(state.facts).toContainEqual(
+      expect.objectContaining({
+        module: 'work',
+        kind: 'payslip.net_monthly',
+        number: 1850,
+        documentId: 'new-doc',
+        status: 'documented',
+      }),
+    );
+  });
+
+  it('refuses a work section that cannot be right and saves nothing', async () => {
+    state.created.length = 0;
+    expect(await saveDocument(uploadForm({ ...workFields, workNet: '9999' }))).toEqual({
+      ok: false,
+      state: { errors: { work: 'invalid' }, failure: null },
+    });
+    expect(state.created).toEqual([]);
+  });
+
+  it('removes the document again when its work facts cannot be recorded', async () => {
+    state.factOutcome = { ok: false, reason: 'database' };
+    state.deleted.length = 0;
+    expect(await saveDocument(uploadForm(workFields))).toMatchObject({ ok: false });
+    expect(state.deleted).toEqual(['new-doc']);
+    state.factOutcome = { ok: true, id: 'new-doc' };
+  });
+
   it('publishes what the contract says as facts of the document', async () => {
     state.facts.length = 0;
     await saveDocument(uploadForm(contractFields));

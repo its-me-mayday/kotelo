@@ -73,6 +73,7 @@ describe('parseProposal', () => {
         directDebit: false,
       },
       contract: null,
+      work: null,
       summary: 'Bolletta Enel di novembre.',
       confidence: 'high',
     });
@@ -232,5 +233,33 @@ describe('contracts', () => {
   it('explains contracts in the prompt', () => {
     expect(readingInstructions('it')).toContain('"highlights":["Vincolo di 24 mesi"');
     expect(readingInstructions('en')).toContain('mobile is a personal phone line');
+  });
+
+  it('files a payslip under work, private to its owner by default', () => {
+    const proposal = parseProposal(
+      {
+        ...answer,
+        title: 'Busta paga novembre 2026',
+        category: 'other',
+        work: {
+          kind: 'payslip',
+          employer: 'Acme',
+          period: '2026-11',
+          gross_cents: 245000,
+          net_cents: 185000,
+        },
+      },
+      members,
+    );
+    expect(proposal).toMatchObject({
+      category: 'work',
+      sensitive: true,
+      visibility: 'private',
+      work: { kind: 'payslip', employer: 'Acme', netCents: 185000 },
+    });
+  });
+
+  it('ignores a work section it cannot read', () => {
+    expect(parseProposal({ ...answer, work: { kind: 'payslip' } }, members)?.work).toBeNull();
   });
 });

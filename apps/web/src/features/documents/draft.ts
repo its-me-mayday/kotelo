@@ -14,7 +14,7 @@ export const fileTypes = {
 
 const allowedTypes: readonly string[] = Object.values(fileTypes);
 
-export const sensitiveGroups: readonly CategoryGroup[] = ['health', 'identity'];
+export const sensitiveGroups: readonly CategoryGroup[] = ['health', 'identity', 'work'];
 
 export interface FileFacts {
   readonly name: string;

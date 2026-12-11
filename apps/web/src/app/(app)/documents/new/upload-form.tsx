@@ -33,6 +33,13 @@ import { visibilities, type Visibility } from '../../../../features/documents/fi
 import { categoryGroups, type CategoryGroup } from '../../../../features/today/labels';
 import { readableKind, type Proposal } from '../../../../features/reading/proposal';
 import { ContractEditor } from '../../../../components/contract-editor';
+import { WorkEditor } from '../../../../components/work-editor';
+import {
+  emptyWorkFields,
+  workFieldsOf,
+  type WorkFields,
+  type WorkLabels,
+} from '../../../../features/work/fields';
 import {
   emptyContractFields,
   type ContractFields,
@@ -94,6 +101,7 @@ interface Labels {
     readonly recurrences: Readonly<Record<Recurrence, string>>;
     readonly autoPay: string;
   };
+  readonly work: WorkLabels;
   readonly contract: ContractLabels & {
     readonly toggle: string;
     readonly hint: string;
@@ -207,6 +215,8 @@ export function UploadForm({
   const [deadlineAutoPay, setDeadlineAutoPay] = useState(false);
   const [withContract, setWithContract] = useState(false);
   const [contract, setContract] = useState<ContractFields>(emptyContractFields);
+  const [withWork, setWithWork] = useState(false);
+  const [work, setWork] = useState<WorkFields>(emptyWorkFields);
   const [terminating, setTerminating] = useState(false);
   const [terminateContract, setTerminateContract] = useState('');
   const [terminateOn, setTerminateOn] = useState('');
@@ -305,6 +315,8 @@ export function UploadForm({
     setTerminateContract(closing?.contractId ?? '');
     setTerminateOn(closing?.on ?? '');
     setUnmatched(closing !== null && closing.contractId === '');
+    setWithWork(proposal.work !== null);
+    setWork(proposal.work === null ? emptyWorkFields : workFieldsOf(proposal.work));
     setWithContract(plan.contract !== null);
     setContract(plan.contract ?? emptyContractFields);
     setWithDeadline(plan.deadline !== null);
@@ -906,6 +918,34 @@ export function UploadForm({
           {state.errors.contract !== undefined && (
             <p role="alert" className="animate-nudge text-sm text-warn">
               {labels.contract.invalid}
+            </p>
+          )}
+        </section>
+
+        <section className="animate-rise space-y-3" style={{ '--i': 11 }}>
+          <label className="flex cursor-pointer items-center gap-3 rounded-2xl border border-line bg-surface p-4 transition hover:border-ink/30">
+            <input
+              type="checkbox"
+              name="withWork"
+              checked={withWork}
+              onChange={(event) => {
+                setWithWork(event.target.checked);
+              }}
+              className="size-4 accent-[var(--color-accent)]"
+            />
+            <span className="min-w-0 flex-1">
+              <span className="block text-sm font-medium">{labels.work.toggle}</span>
+              <span className="block text-xs text-muted">{labels.work.hint}</span>
+            </span>
+          </label>
+          {withWork && (
+            <div className={filled}>
+              <WorkEditor fields={work} onChange={setWork} labels={labels.work} />
+            </div>
+          )}
+          {state.errors.work !== undefined && (
+            <p role="alert" className="animate-nudge text-sm text-warn">
+              {labels.work.invalid}
             </p>
           )}
         </section>

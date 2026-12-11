@@ -85,6 +85,7 @@ export default async function ImportPage() {
             health: t('category.health'),
             home: t('category.home'),
             contract: t('category.contract'),
+            work: t('category.work'),
             note: t('category.note'),
             other: t('category.other'),
           },

@@ -66,6 +66,7 @@ const proposal = (overrides: Partial<Proposal>): Proposal => ({
   expiresOn: null,
   payment: null,
   contract: null,
+  work: null,
   summary: '',
   confidence: 'high',
   ...overrides,

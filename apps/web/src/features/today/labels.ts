@@ -7,6 +7,7 @@ export const categoryGroups = [
   'health',
   'home',
   'contract',
+  'work',
   'note',
   'other',
 ] as const;
