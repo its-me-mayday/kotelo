@@ -61,7 +61,22 @@ values
    'Analisi del sangue Nicole', 'health.lab', 'private', true, current_date - 60, null),
   ('d0000000-0000-4000-8000-000000000007', 'f0000000-0000-4000-8000-000000000001',
    'b0000000-0000-4000-8000-000000000001', null, 'Contratto mutuo', 'home.mortgage',
-   'family', false, '2020-03-15', '2045-03-15');
+   'family', false, '2020-03-15', '2045-03-15'),
+  ('d0000000-0000-4000-8000-000000000008', 'f0000000-0000-4000-8000-000000000001',
+   'b0000000-0000-4000-8000-000000000001', null, 'Contratto luce Energia Verde', 'contract.electricity',
+   'family', false, '2025-02-01', null),
+  ('d0000000-0000-4000-8000-000000000009', 'f0000000-0000-4000-8000-000000000001',
+   'b0000000-0000-4000-8000-000000000002', null, 'Contratto gas Gas Nord', 'contract.gas',
+   'family', false, '2024-10-01', null),
+  ('d0000000-0000-4000-8000-000000000010', 'f0000000-0000-4000-8000-000000000001',
+   'b0000000-0000-4000-8000-000000000001', null, 'Contratto fibra FibraCasa', 'contract.internet',
+   'family', false, '2025-06-10', '2027-06-10'),
+  ('d0000000-0000-4000-8000-000000000011', 'f0000000-0000-4000-8000-000000000001',
+   'b0000000-0000-4000-8000-000000000001', 'b0000000-0000-4000-8000-000000000001', 'Contratto telefonia Luca', 'contract.mobile',
+   'personal', false, '2025-09-01', null),
+  ('d0000000-0000-4000-8000-000000000012', 'f0000000-0000-4000-8000-000000000001',
+   'b0000000-0000-4000-8000-000000000002', 'b0000000-0000-4000-8000-000000000002', 'Abbonamento palestra Nicole', 'contract.gym',
+   'personal', false, '2026-09-01', '2027-08-31');
 
 insert into public.deadlines (family_id, document_id, created_by, title, due_on, recurrence, amount_cents)
 values
@@ -74,4 +89,44 @@ values
   ('f0000000-0000-4000-8000-000000000001', 'd0000000-0000-4000-8000-000000000007',
    'b0000000-0000-4000-8000-000000000001', 'Rata del mutuo', current_date + 9, 'monthly', 72000),
   ('f0000000-0000-4000-8000-000000000001', null,
-   'b0000000-0000-4000-8000-000000000002', 'TARI seconda rata', current_date + 40, 'yearly', 21300);
+   'b0000000-0000-4000-8000-000000000002', 'TARI seconda rata', current_date + 40, 'yearly', 21300),
+  ('f0000000-0000-4000-8000-000000000001', 'd0000000-0000-4000-8000-000000000008',
+   'b0000000-0000-4000-8000-000000000001', 'Bolletta luce', current_date + 18, 'bimonthly', 8735),
+  ('f0000000-0000-4000-8000-000000000001', 'd0000000-0000-4000-8000-000000000009',
+   'b0000000-0000-4000-8000-000000000002', 'Bolletta gas', current_date + 32, 'bimonthly', 11240),
+  ('f0000000-0000-4000-8000-000000000001', 'd0000000-0000-4000-8000-000000000010',
+   'b0000000-0000-4000-8000-000000000001', 'Canone fibra', current_date + 5, 'monthly', 2990);
+
+insert into public.homes (id, family_id, name, address, is_primary, created_by)
+values ('e0000000-0000-4000-8000-000000000001', 'f0000000-0000-4000-8000-000000000001', 'Casa',
+        'Via dei Mille 12, Milano', true, 'b0000000-0000-4000-8000-000000000001');
+
+insert into public.contracts (
+  family_id, document_id, home_id, member_id, kind, provider, reference, starts_on, ends_on,
+  auto_renew, notice_days, installment_cents, frequency, installments, next_due_on, highlights, created_by
+)
+values
+  ('f0000000-0000-4000-8000-000000000001', 'd0000000-0000-4000-8000-000000000008', 'e0000000-0000-4000-8000-000000000001', null,
+   'electricity', 'Energia Verde', 'POD IT001E12345678', '2025-02-01', null, true, 30, 8735,
+   'bimonthly', null, current_date + 18,
+   '{"Prezzo fisso dell''energia per 24 mesi","Disdetta con 30 giorni di preavviso","Domiciliazione bancaria"}', 'b0000000-0000-4000-8000-000000000001'),
+  ('f0000000-0000-4000-8000-000000000001', 'd0000000-0000-4000-8000-000000000009', 'e0000000-0000-4000-8000-000000000001', null,
+   'gas', 'Gas Nord', 'PDR 00881234567890', '2024-10-01', null, true, 30, 11240,
+   'bimonthly', null, current_date + 32,
+   '{"Prezzo indicizzato al PSV","Nessuna penale di recesso"}', 'b0000000-0000-4000-8000-000000000002'),
+  ('f0000000-0000-4000-8000-000000000001', 'd0000000-0000-4000-8000-000000000010', 'e0000000-0000-4000-8000-000000000001', null,
+   'internet', 'FibraCasa', 'Cliente 7781203', '2025-06-10', '2027-06-10', true, 30, 2990,
+   'monthly', 24, current_date + 5,
+   '{"Vincolo di 24 mesi","Modem in comodato: va restituito alla disdetta","Penale di 49 euro se si recede prima"}', 'b0000000-0000-4000-8000-000000000001'),
+  ('f0000000-0000-4000-8000-000000000001', 'd0000000-0000-4000-8000-000000000007', 'e0000000-0000-4000-8000-000000000001', null,
+   'mortgage', 'Banca Lombarda', 'Mutuo 55-019922', '2020-03-15', '2045-03-15', false, null, 72000,
+   'monthly', 300, current_date + 9,
+   '{"Tasso fisso 1,9%","300 rate mensili fino a marzo 2045","Estinzione anticipata senza penali"}', 'b0000000-0000-4000-8000-000000000001'),
+  ('f0000000-0000-4000-8000-000000000001', 'd0000000-0000-4000-8000-000000000011', null, 'b0000000-0000-4000-8000-000000000001',
+   'mobile', 'Mobilia', '+39 333 000 0000', '2025-09-01', null, true, 30, 999,
+   'monthly', null, current_date + 12,
+   '{"100 GB al mese","Rinnovo automatico mensile"}', 'b0000000-0000-4000-8000-000000000001'),
+  ('f0000000-0000-4000-8000-000000000001', 'd0000000-0000-4000-8000-000000000012', null, 'b0000000-0000-4000-8000-000000000002',
+   'gym', 'FitClub', 'Tessera 4471', '2026-09-01', '2027-08-31', false, null, 3900,
+   'monthly', 12, current_date + 21,
+   '{"Abbonamento annuale pagato a rate","Sospensione possibile per 30 giorni"}', 'b0000000-0000-4000-8000-000000000002');
