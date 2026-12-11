@@ -51,7 +51,7 @@ export const costUsd = (usage: TokenUsage, model: string, at: Date): number | nu
 export interface UsageRecord {
   readonly provider: string;
   readonly model: string;
-  readonly purpose: 'read_document';
+  readonly purpose: 'read_document' | 'answer_question';
   readonly outcome: 'ok' | 'declined' | 'failed';
   readonly tokens: TokenUsage;
   readonly costUsd: number | null;

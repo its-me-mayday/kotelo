@@ -1,0 +1,175 @@
+import { describe, expect, it } from 'vitest';
+import type { Contract } from '../house/contracts';
+import {
+  askingInstructions,
+  askingRequest,
+  familySnapshot,
+  parseAnswer,
+  questionLimit,
+  readQuestion,
+  type FamilyFacts,
+} from './question';
+
+const contract = (overrides: Partial<Contract> = {}): Contract => ({
+  id: 'c1',
+  documentId: 'd-luce',
+  documentTitle: 'Contratto luce',
+  homeId: 'h1',
+  memberId: null,
+  kind: 'electricity',
+  provider: 'Energia Verde',
+  reference: 'POD IT001',
+  startsOn: '2025-02-01',
+  endsOn: null,
+  autoRenew: true,
+  noticeDays: 30,
+  installmentCents: 8735,
+  frequency: 'bimonthly',
+  installments: null,
+  nextDueOn: '2026-12-29',
+  paymentMethod: 'direct_debit',
+  highlights: ['Prezzo fisso'],
+  terminatedOn: null,
+  terminationDocumentId: null,
+  ...overrides,
+});
+
+const facts: FamilyFacts = {
+  today: '2026-12-11',
+  viewer: 'Luca',
+  members: [
+    { id: 'm1', displayName: 'Luca', hasAccount: true },
+    { id: 'm2', displayName: 'Nicole', hasAccount: true },
+  ],
+  homes: [
+    { id: 'h1', name: 'Casa', address: 'Via delle Mimose 4, Milano', isPrimary: true },
+    { id: 'h2', name: 'Mare', address: null, isPrimary: false },
+  ],
+  contracts: [
+    contract(),
+    contract({
+      id: 'c2',
+      documentId: 'd-tel',
+      homeId: null,
+      memberId: 'm1',
+      kind: 'mobile',
+      provider: 'Mobilia',
+      reference: null,
+      installmentCents: null,
+      frequency: null,
+      nextDueOn: null,
+      paymentMethod: null,
+      autoRenew: false,
+      noticeDays: null,
+      startsOn: null,
+      highlights: [],
+      terminatedOn: '2026-12-01',
+    }),
+    contract({ id: 'c3', homeId: null, memberId: 'gone' }),
+  ],
+  deadlines: [
+    {
+      id: 'x1',
+      title: 'Bolletta luce',
+      dueOn: '2026-12-29',
+      recurrence: 'bimonthly',
+      amountCents: 8735,
+      documentId: 'd-luce',
+      documentTitle: 'Contratto luce',
+      completed: false,
+      autoPay: true,
+    },
+    {
+      id: 'x2',
+      title: 'Fatto',
+      dueOn: '2026-01-01',
+      recurrence: 'none',
+      amountCents: null,
+      documentId: null,
+      documentTitle: null,
+      completed: true,
+      autoPay: false,
+    },
+  ],
+  documents: [
+    {
+      id: 'd-luce',
+      title: 'Contratto luce',
+      category: 'contract.electricity',
+      visibility: 'family',
+      sensitive: false,
+      expiresOn: null,
+      subjectName: null,
+      createdAt: '2026-12-01T10:00:00Z',
+    },
+    {
+      id: 'd-pass',
+      title: 'Passaporto',
+      category: 'identity.passport',
+      visibility: 'personal',
+      sensitive: true,
+      expiresOn: '2027-02-19',
+      subjectName: 'Nicole',
+      createdAt: '2026-11-01T10:00:00Z',
+    },
+  ],
+};
+
+describe('readQuestion', () => {
+  it('accepts a tidy question and refuses empty or huge ones', () => {
+    expect(readQuestion('  quale   luce ho? ')).toBe('quale luce ho?');
+    expect(readQuestion('   ')).toBeNull();
+    expect(readQuestion(7)).toBeNull();
+    expect(readQuestion('x'.repeat(questionLimit + 1))).toBeNull();
+  });
+});
+
+describe('familySnapshot', () => {
+  const snapshot = familySnapshot(facts);
+
+  it('describes homes, contracts, deadlines and documents in plain lines', () => {
+    expect(snapshot).toContain('Today: 2026-12-11. Asking: Luca.');
+    expect(snapshot).toContain('- Casa | Via delle Mimose 4, Milano | primary home');
+    expect(snapshot).toContain(
+      '- [d-luce] electricity | Energia Verde | home Casa (Via delle Mimose 4, Milano) | code POD IT001 | 87.35 EUR | bimonthly | next payment 2026-12-29 | paid by direct_debit | from 2025-02-01 | renews automatically | notice 30 days | active | notes: Prezzo fisso',
+    );
+    expect(snapshot).toContain(
+      '- [d-tel] mobile | Mobilia | person Luca | cancelled, active until 2026-12-01 | ended',
+    );
+    expect(snapshot).toContain('person unknown');
+    expect(snapshot).toContain(
+      '- 2026-12-29 Bolletta luce | 87.35 EUR | repeats bimonthly | paid automatically | [d-luce]',
+    );
+    expect(snapshot).not.toContain('Fatto');
+    expect(snapshot).toContain(
+      '- [d-pass] Passaporto | identity.passport | about Nicole | expires 2027-02-19 | added 2026-11-01',
+    );
+  });
+
+  it('says when the family is empty', () => {
+    expect(familySnapshot({ ...facts, members: [] })).toContain('Family: none.');
+  });
+});
+
+describe('asking', () => {
+  it('keeps the instructions stable and puts the question last', () => {
+    expect(askingInstructions('it')).toContain('Answer in Italian');
+    expect(askingInstructions('en')).toContain('json');
+    expect(askingRequest('records', 'domanda?')).toBe(
+      'Family records:\nrecords\n\nQuestion: domanda?',
+    );
+  });
+
+  it('keeps the answer and only document ids that exist', () => {
+    const known = new Set(['d-luce', 'd-pass']);
+    expect(
+      parseAnswer(
+        { answer: ' È Energia Verde. ', documents: ['d-luce', 'd-luce', 'nope', 3, 'd-pass'] },
+        known,
+      ),
+    ).toEqual({ text: 'È Energia Verde.', documentIds: ['d-luce', 'd-pass'] });
+    expect(parseAnswer({ answer: 'Ok' }, known)).toEqual({ text: 'Ok', documentIds: [] });
+    expect(parseAnswer({ answer: ' ' }, known)).toBeNull();
+    expect(parseAnswer(null, known)).toBeNull();
+  });
+});
