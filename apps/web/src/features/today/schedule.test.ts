@@ -18,6 +18,7 @@ const deadline = (id: string, dueOn: string, completed = false): Deadline => ({
   documentTitle: null,
   completed,
   autoPay: false,
+  repeatUntil: null,
 });
 
 const today = '2026-12-11';
@@ -105,6 +106,7 @@ describe('automatic payments', () => {
     ...deadline('rid', dueOn),
     recurrence,
     autoPay: true,
+    repeatUntil: null,
   });
 
   it('moves a paid debit to its next installment instead of flagging it', () => {
@@ -123,5 +125,19 @@ describe('automatic payments', () => {
     ];
     expect(groupDeadlines(list, today).find((group) => group.key === 'overdue')).toBeUndefined();
     expect(upcomingCount(list, today, 30)).toBe(1);
+  });
+
+  it('stops a series after the day its contract ends', () => {
+    const closing = { ...debit('2026-12-20', 'monthly'), repeatUntil: '2027-01-31' };
+    expect(nextDeadline([closing], today)?.dueOn).toBe('2026-12-20');
+    const last = { ...debit('2026-12-01', 'monthly'), repeatUntil: '2026-12-20' };
+    expect(nextDeadline([last], today)).toBeUndefined();
+    const manual = {
+      ...deadline('fee', '2026-12-15'),
+      recurrence: 'monthly' as const,
+      repeatUntil: '2026-12-10',
+    };
+    expect(nextDeadline([manual], today)).toBeUndefined();
+    expect(upcomingCount([closing], today, 30)).toBe(0);
   });
 });

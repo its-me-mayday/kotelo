@@ -1,5 +1,5 @@
 begin;
-select plan(15);
+select plan(19);
 
 select tests.create_user('alice');
 select tests.create_user('carol');
@@ -95,6 +95,32 @@ select is(
   (select terminated_on from public.contracts where provider = 'Energia Verde'),
   current_date + 30,
   'the contract remembers until when it stays active'
+);
+
+select is(
+  (select repeat_until from public.deadlines where title = 'Electricity debit'),
+  current_date + 30,
+  'closing a contract stops its recurring deadlines on that day'
+);
+
+select lives_ok(
+  $$ insert into public.deadlines (family_id, document_id, created_by, title, due_on, recurrence)
+     values ((select family_id from ctx), (select electricity from docs),
+             tests.member_id((select family_id from ctx), 'alice'), 'One-off fee', current_date, 'none') $$,
+  'a one-off deadline can sit on the same document'
+);
+
+select is(
+  (select repeat_until from public.deadlines where title = 'One-off fee'),
+  null::date,
+  'only recurring deadlines are stopped'
+);
+
+select throws_ok(
+  $$ update public.deadlines set repeat_until = current_date where title = 'One-off fee' $$,
+  '42501',
+  null,
+  'the end of a series cannot be set by hand'
 );
 
 select tests.authenticate_as('carol');

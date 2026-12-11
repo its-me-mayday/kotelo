@@ -24,6 +24,7 @@ describe('toDeadline', () => {
       documentTitle: 'Bollo auto',
       completed: false,
       autoPay: false,
+      repeatUntil: null,
     });
   });
 
@@ -41,6 +42,22 @@ describe('toDeadline', () => {
 
     expect(deadline.documentTitle).toBeNull();
     expect(deadline.completed).toBe(true);
+  });
+
+  it('keeps the day a series ends', () => {
+    const deadline = toDeadline({
+      id: 'x3',
+      title: 'Canone',
+      due_on: '2026-12-20',
+      recurrence: 'monthly',
+      amount_cents: 999,
+      document_id: 'd1',
+      completed_at: null,
+      repeat_until: '2027-01-31',
+      documents: null,
+    });
+
+    expect(deadline.repeatUntil).toBe('2027-01-31');
   });
 });
 

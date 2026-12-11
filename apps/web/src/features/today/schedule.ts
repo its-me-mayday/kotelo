@@ -10,6 +10,7 @@ export interface Deadline {
   readonly documentTitle: string | null;
   readonly completed: boolean;
   readonly autoPay: boolean;
+  readonly repeatUntil: string | null;
 }
 
 export interface ScheduledDeadline extends Deadline {
@@ -75,11 +76,15 @@ export const settle = (deadline: Deadline, today: string): Deadline | null => {
   return { ...deadline, dueOn: addMonths(deadline.dueOn, step * repeats) };
 };
 
+const stillRuns = (deadline: Deadline): boolean =>
+  deadline.repeatUntil === null || deadline.dueOn <= deadline.repeatUntil;
+
 const scheduleOpen = (deadlines: readonly Deadline[], today: string): ScheduledDeadline[] =>
   deadlines
     .filter((deadline) => !deadline.completed)
     .map((deadline) => settle(deadline, today))
     .filter((deadline) => deadline !== null)
+    .filter(stillRuns)
     .map((deadline) => ({ ...deadline, days: daysBetween(today, deadline.dueOn) }))
     .sort((first, second) => first.days - second.days);
 

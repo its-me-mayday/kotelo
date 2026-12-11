@@ -78,6 +78,7 @@ const facts: FamilyFacts = {
       documentTitle: 'Contratto luce',
       completed: false,
       autoPay: true,
+      repeatUntil: null,
     },
     {
       id: 'x2',
@@ -89,6 +90,7 @@ const facts: FamilyFacts = {
       documentTitle: null,
       completed: true,
       autoPay: false,
+      repeatUntil: null,
     },
   ],
   documents: [
