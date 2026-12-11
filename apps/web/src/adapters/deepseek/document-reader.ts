@@ -101,7 +101,7 @@ export const readDocument = async (
         type: 'image_url',
         image_url: {
           url: `data:${input.type};base64,${Buffer.from(input.bytes).toString('base64')}`,
-          detail: 'low',
+          detail: 'high',
         },
       };
     }

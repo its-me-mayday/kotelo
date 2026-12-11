@@ -48,11 +48,12 @@ describe('readWork', () => {
     });
   });
 
-  it('refuses what is not a work document or has no employer', () => {
+  it('refuses what is not a work document and leaves an unprinted employer empty', () => {
     expect(readWork(null)).toBeNull();
     expect(readWork([])).toBeNull();
     expect(readWork({ kind: 'invoice', employer: 'x' })).toBeNull();
-    expect(readWork({ kind: 'payslip', employer: '  ' })).toBeNull();
+    expect(readWork({ kind: 'payslip', employer: '  ' })).toMatchObject({ employer: '' });
+    expect(readWork({ kind: 'payslip' })).toMatchObject({ employer: '' });
   });
 
   it('drops values that cannot be right', () => {
@@ -112,6 +113,12 @@ describe('workFacts', () => {
     const facts = workFacts({ ...payslip, period: null, grossCents: null, netCents: null }, source);
     expect(facts).toHaveLength(1);
     expect(facts[0]).toMatchObject({ validFrom: null, validTo: null });
+    expect(
+      workFacts({ ...payslip, employer: '', grossCents: null, netCents: null }, source),
+    ).toEqual([]);
+    expect(workFacts({ ...payslip, kind: 'employment_contract', employer: '' }, source)).toEqual(
+      [],
+    );
   });
 
   it('turns an employment contract into facts valid for its term', () => {

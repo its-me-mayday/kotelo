@@ -125,14 +125,14 @@ describe('readDocument', () => {
     });
   });
 
-  it('sends images inline at low detail', async () => {
+  it('sends images inline at high detail', async () => {
     const { calls, settings } = server({});
 
     await readDocument({ ...input, type: 'image/png', name: 'scan.png' }, settings);
 
     expect(calls).toHaveLength(1);
     expect(JSON.stringify(calls[0]?.body)).toContain(
-      '"image_url":{"url":"data:image/png;base64,JVBERi0xLjQ=","detail":"low"}',
+      '"image_url":{"url":"data:image/png;base64,JVBERi0xLjQ=","detail":"high"}',
     );
   });
 

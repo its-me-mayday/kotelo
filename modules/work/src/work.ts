@@ -51,9 +51,6 @@ export const readWork = (value: unknown): WorkProposal | null => {
     return null;
   }
   const employer = text(value.employer, 120);
-  if (employer === '') {
-    return null;
-  }
   const startsOn = day(value.starts_on);
   const endsOn = day(value.ends_on);
   const gross = cents(value.gross_cents);
@@ -85,7 +82,7 @@ export const workExample = JSON.stringify({
 
 export const workInstructions = (): string[] => [
   'work: when the document is a payslip (busta paga, cedolino) or an employment contract (contratto di lavoro, lettera di assunzione), describe it; otherwise null. Use category work for these documents.',
-  '  kind: payslip or employment_contract. employer: required, the name of the company that pays, printed in the heading and usually ending in S.r.l., S.p.A. or similar; never the employee, never an address and never a VAT number: for a heading like ACME S.r.l. / Via Roma 1 / P.IVA 0123 the employer is Acme S.r.l.',
+  '  kind: payslip or employment_contract. employer: copy the company name exactly as printed in the document as the one paying the salary. If it is not clearly printed, use an empty string: never guess and never use a name you merely know. Poste Italiane, banks and payment services are not the employer unless the document says the employee works for them. Never the employee and never an address or a VAT number.',
   '  period: for a payslip the month it pays as YYYY-MM, otherwise null. gross_cents and net_cents: monthly gross (lordo) and net (netto in busta) in euro cents for a payslip, otherwise null.',
   `  contract_type: one of ${contractTypes.join(', ')}, or null. role: the job title, or null. starts_on and ends_on: contract dates, or null.`,
   `  A payslip looks like this: ${workExample}`,
@@ -101,6 +98,13 @@ export interface WorkSource {
   readonly subjectId: string | null;
 }
 
+const employerFact = (
+  origin: Pick<FactDraft, 'module' | 'documentId' | 'subjectId' | 'status'>,
+  work: WorkProposal,
+  window: { readonly from?: string | null; readonly to?: string | null },
+): FactDraft[] =>
+  work.employer === '' ? [] : [fact(origin, 'work.employer', { text: work.employer }, window)];
+
 export const workFacts = (work: WorkProposal, source: WorkSource): FactDraft[] => {
   const origin = {
     module: 'work',
@@ -112,7 +116,7 @@ export const workFacts = (work: WorkProposal, source: WorkSource): FactDraft[] =
     const window =
       work.period === null ? {} : { from: `${work.period}-01`, to: lastDay(work.period) };
     return [
-      fact(origin, 'work.employer', { text: work.employer }, window),
+      ...employerFact(origin, work, window),
       ...(work.grossCents === null
         ? []
         : [
@@ -137,7 +141,7 @@ export const workFacts = (work: WorkProposal, source: WorkSource): FactDraft[] =
   }
   const window = { from: work.startsOn, to: work.endsOn };
   return [
-    fact(origin, 'work.employer', { text: work.employer }, window),
+    ...employerFact(origin, work, window),
     ...(work.contractType === null
       ? []
       : [fact(origin, 'work.contract_type', { text: work.contractType }, window)]),
