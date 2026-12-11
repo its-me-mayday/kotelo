@@ -270,6 +270,43 @@ describe('readers', () => {
     expect(await loadHomes()).toEqual([{ id: 'h1', name: 'Casa', address: null, isPrimary: true }]);
   });
 
+  it('loads the place a home is anchored to', async () => {
+    state.results.set('homes', {
+      data: [
+        {
+          id: 'h1',
+          name: 'Casa',
+          address: 'Via dei Mille 12, Milano',
+          is_primary: true,
+          latitude: '45.464211',
+          longitude: 9.191383,
+          place_ref: 'osm:N:1',
+        },
+        {
+          id: 'h2',
+          name: 'Mare',
+          address: null,
+          is_primary: false,
+          latitude: 44,
+          longitude: null,
+          place_ref: 'x',
+        },
+      ],
+      error: null,
+    });
+
+    expect(await loadHomes()).toEqual([
+      {
+        id: 'h1',
+        name: 'Casa',
+        address: 'Via dei Mille 12, Milano',
+        isPrimary: true,
+        place: { ref: 'osm:N:1', latitude: 45.464211, longitude: 9.191383 },
+      },
+      { id: 'h2', name: 'Mare', address: null, isPrimary: false },
+    ]);
+  });
+
   it('loads contracts, all or for one document', async () => {
     state.results.set('contracts', {
       data: [

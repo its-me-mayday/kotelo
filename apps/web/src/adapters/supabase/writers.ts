@@ -2,7 +2,7 @@ import type { Membership, StoredFile } from '../../features/documents/detail';
 import { objectPath, type DocumentDraft } from '../../features/documents/draft';
 import type { InviteDraft } from '../../features/family/invite-draft';
 import type { LinkRow, PersonInput } from '../../features/family/person-draft';
-import type { ContractDraft, TerminationDraft } from '@kotelo/home';
+import type { ContractDraft, HomePlace, TerminationDraft } from '@kotelo/home';
 import type { FactInput } from '../../features/knowledge/facts';
 import type { UsageRecord } from '../../features/reading/usage';
 import type { DeadlineDraft } from '../../features/today/deadline-draft';
@@ -178,6 +178,7 @@ export const createContract = async (
 export interface HomeDraft {
   readonly name: string;
   readonly address: string | null;
+  readonly place: HomePlace | null;
   readonly isPrimary: boolean;
 }
 
@@ -193,6 +194,9 @@ export const createHome = async (
         family_id: membership.familyId,
         name: home.name,
         address: home.address,
+        latitude: home.place?.latitude ?? null,
+        longitude: home.place?.longitude ?? null,
+        place_ref: home.place?.ref ?? null,
         is_primary: home.isPrimary,
         created_by: membership.memberId,
       })

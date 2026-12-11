@@ -264,6 +264,11 @@ export const it: Readonly<Record<MessageKey, string>> = {
   'house.add.namePlaceholder': 'Casa, Casa al mare…',
   'house.add.address': 'Indirizzo',
   'house.add.addressHint': 'Oiva lo usa per mettere ogni contratto nella casa giusta.',
+  'house.add.addressSearching': 'Cerco…',
+  'house.add.addressNone': 'Nessun indirizzo trovato. Prova con via, numero e città.',
+  'house.problem.unverified':
+    'Scegli un indirizzo dall’elenco, così sappiamo dove si trova davvero.',
+  'house.map': 'Vedi sulla mappa',
   'house.add.submit': 'Aggiungi',
   'house.problem.required': 'Dagli un nome.',
   'house.problem.tooLong': 'È troppo lungo.',

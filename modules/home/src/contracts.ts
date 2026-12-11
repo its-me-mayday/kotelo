@@ -1,3 +1,4 @@
+import type { HomePlace } from './home-draft';
 import { normalize, addMonths, type Recurrence } from '@kotelo/module-sdk';
 
 export const homeKinds = [
@@ -132,6 +133,7 @@ export interface Home {
   readonly name: string;
   readonly address: string | null;
   readonly isPrimary: boolean;
+  readonly place?: HomePlace;
 }
 
 const words = (value: string): string[] =>

@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { mapLink } from '../../../features/places/places';
 import {
   loadContracts,
   loadHomes,
@@ -110,7 +111,22 @@ function House({
               )}
             </h2>
             {view.home.address !== null && (
-              <p className="text-sm text-muted">{view.home.address}</p>
+              <p className="text-sm text-muted">
+                {view.home.address}
+                {view.home.place !== undefined && (
+                  <>
+                    {' · '}
+                    <a
+                      href={mapLink(view.home.place.latitude, view.home.place.longitude)}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="underline decoration-line underline-offset-2 hover:text-ink"
+                    >
+                      {t('house.map')}
+                    </a>
+                  </>
+                )}
+              </p>
             )}
           </div>
           {view.monthlyCents > 0 && (
@@ -301,10 +317,13 @@ export default async function HousePage() {
               namePlaceholder: t('house.add.namePlaceholder'),
               address: t('house.add.address'),
               addressHint: t('house.add.addressHint'),
+              addressSearching: t('house.add.addressSearching'),
+              addressNone: t('house.add.addressNone'),
               submit: t('house.add.submit'),
               problems: {
                 required: t('house.problem.required'),
                 tooLong: t('house.problem.tooLong'),
+                unverified: t('house.problem.unverified'),
               },
               failures: {
                 forbidden: t('house.failure.forbidden'),

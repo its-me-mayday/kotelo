@@ -50,19 +50,46 @@ describe('addHome', () => {
   });
 
   it('makes the first home the primary one', async () => {
-    expect(await addHome(initial, form({ name: 'Casa', address: 'Via dei Mille 12' }))).toEqual({
+    expect(
+      await addHome(
+        initial,
+        form({
+          name: 'Casa',
+          address: 'Via dei Mille 12, Milano',
+          placeRef: 'osm:N:1',
+          latitude: '45.464211',
+          longitude: '9.191383',
+        }),
+      ),
+    ).toEqual({
       errors: {},
       failure: null,
       added: 1,
     });
-    expect(state.created).toEqual([{ name: 'Casa', address: 'Via dei Mille 12', isPrimary: true }]);
+    expect(state.created).toEqual([
+      {
+        name: 'Casa',
+        address: 'Via dei Mille 12, Milano',
+        place: { ref: 'osm:N:1', latitude: 45.464211, longitude: 9.191383 },
+        isPrimary: true,
+      },
+    ]);
     expect(state.revalidated).toEqual(['/house']);
   });
 
   it('adds further homes as secondary', async () => {
     state.homes = [{ id: 'h0', isPrimary: true }];
     await addHome(initial, form({ name: 'Mare' }));
-    expect(state.created).toEqual([{ name: 'Mare', address: null, isPrimary: false }]);
+    expect(state.created).toEqual([{ name: 'Mare', address: null, place: null, isPrimary: false }]);
+  });
+
+  it('does not accept an address that was not picked from the places found', async () => {
+    expect(await addHome(initial, form({ name: 'Casa', address: 'Via inventata 1' }))).toEqual({
+      errors: { address: 'unverified' },
+      failure: null,
+      added: 0,
+    });
+    expect(state.created).toEqual([]);
   });
 
   it('explains what is wrong', async () => {

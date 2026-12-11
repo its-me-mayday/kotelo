@@ -325,10 +325,19 @@ describe('createContract and createHome', () => {
 
   it('adds a home', async () => {
     expect(
-      await createHome(membership, { name: 'Casa', address: 'Via dei Mille 12', isPrimary: true }),
+      await createHome(membership, {
+        name: 'Casa',
+        address: 'Via dei Mille 12, Milano',
+        place: { ref: 'osm:N:1', latitude: 45.464211, longitude: 9.191383 },
+        isPrimary: true,
+      }),
     ).toEqual({ ok: true, id: 'deadline-1' });
     expect(state.calls[0]).toBe(
-      'homes.insert {"family_id":"fam","name":"Casa","address":"Via dei Mille 12","is_primary":true,"created_by":"m-luca"}',
+      'homes.insert {"family_id":"fam","name":"Casa","address":"Via dei Mille 12, Milano","latitude":45.464211,"longitude":9.191383,"place_ref":"osm:N:1","is_primary":true,"created_by":"m-luca"}',
+    );
+    await createHome(membership, { name: 'Mare', address: null, place: null, isPrimary: false });
+    expect(state.calls[1]).toBe(
+      'homes.insert {"family_id":"fam","name":"Mare","address":null,"latitude":null,"longitude":null,"place_ref":null,"is_primary":false,"created_by":"m-luca"}',
     );
   });
 
@@ -339,7 +348,9 @@ describe('createContract and createHome', () => {
       ok: false,
       reason: 'database',
     });
-    expect(await createHome(membership, { name: 'x', address: null, isPrimary: false })).toEqual({
+    expect(
+      await createHome(membership, { name: 'x', address: null, place: null, isPrimary: false }),
+    ).toEqual({
       ok: false,
       reason: 'database',
     });

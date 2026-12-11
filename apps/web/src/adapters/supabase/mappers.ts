@@ -169,14 +169,28 @@ export interface HomeRow {
   readonly name: string;
   readonly address: string | null;
   readonly is_primary: boolean;
+  readonly latitude?: number | string | null;
+  readonly longitude?: number | string | null;
+  readonly place_ref?: string | null;
 }
 
-export const toHome = (row: HomeRow): Home => ({
-  id: row.id,
-  name: row.name,
-  address: row.address,
-  isPrimary: row.is_primary,
-});
+export const homeColumns = 'id, name, address, is_primary, latitude, longitude, place_ref';
+
+export const toHome = (row: HomeRow): Home => {
+  const latitude =
+    row.latitude === null || row.latitude === undefined ? null : Number(row.latitude);
+  const longitude =
+    row.longitude === null || row.longitude === undefined ? null : Number(row.longitude);
+  const home: Home = {
+    id: row.id,
+    name: row.name,
+    address: row.address,
+    isPrimary: row.is_primary,
+  };
+  return latitude === null || longitude === null || !row.place_ref
+    ? home
+    : { ...home, place: { ref: row.place_ref, latitude, longitude } };
+};
 
 export const contractColumns =
   'id, document_id, home_id, member_id, kind, provider, reference, starts_on, ends_on, auto_renew, notice_days, installment_cents, frequency, installments, next_due_on, payment_method, highlights, terminated_on, termination_document_id, documents!contracts_document_fkey(title)';

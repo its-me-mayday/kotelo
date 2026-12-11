@@ -23,6 +23,7 @@ import {
   toDocumentSummary,
   toFact,
   toFamilyMember,
+  homeColumns,
   toGuardianship,
   toHome,
   toRelation,
@@ -178,7 +179,7 @@ export const loadHomes = cache(async (): Promise<Home[]> => {
   const supabase = await supabaseServerClient();
   const { data, error } = await supabase
     .from('homes')
-    .select('id, name, address, is_primary')
+    .select(homeColumns)
     .order('created_at')
     .overrideTypes<HomeRow[], { merge: false }>();
   if (error !== null) {
