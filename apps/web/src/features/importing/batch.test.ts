@@ -1,0 +1,154 @@
+import { describe, expect, it } from 'vitest';
+import type { Proposal } from '../reading/proposal';
+import {
+  countBatch,
+  importable,
+  newItem,
+  toFormFields,
+  withCategory,
+  withProposal,
+  withSensitive,
+  withSubject,
+  withVisibility,
+} from './batch';
+
+const pdf = { name: 'bolletta_luce-nov.pdf', size: 1000, type: 'application/pdf' };
+
+const proposal: Proposal = {
+  title: 'Bolletta luce novembre',
+  category: 'bill',
+  subjectId: null,
+  sensitive: false,
+  visibility: 'family',
+  issuedOn: '2026-11-05',
+  expiresOn: null,
+  payment: { title: 'Pagare la luce', amountCents: 8735, dueOn: '2026-12-20' },
+  summary: 'Bolletta di novembre.',
+  confidence: 'high',
+};
+
+describe('newItem', () => {
+  it('starts from the file name', () => {
+    const item = newItem('k1', pdf, 'drive');
+    expect(item).toMatchObject({ status: 'waiting', problem: null, source: 'drive' });
+    expect(item.fields.title).toBe('Bolletta luce nov');
+  });
+
+  it('marks files kotelo cannot keep', () => {
+    expect(
+      newItem('k2', { name: 'film.mp4', size: 10, type: 'video/mp4' }, 'computer'),
+    ).toMatchObject({
+      status: 'failed',
+      problem: 'unsupported',
+    });
+  });
+});
+
+describe('withProposal', () => {
+  it('fills every field and the deadline', () => {
+    const item = withProposal(newItem('k1', pdf, 'computer'), proposal);
+    expect(item.status).toBe('ready');
+    expect(item.summary).toBe('Bolletta di novembre.');
+    expect(item.fields).toMatchObject({
+      title: 'Bolletta luce novembre',
+      category: 'bill',
+      issuedOn: '2026-11-05',
+      expiresOn: '',
+      withDeadline: true,
+      deadlineAmount: '87.35',
+    });
+  });
+
+  it('leaves the deadline off without a payment', () => {
+    const item = withProposal(newItem('k1', pdf, 'computer'), {
+      ...proposal,
+      subjectId: 'm-edo',
+      expiresOn: '2030-01-01',
+      payment: null,
+    });
+    expect(item.fields).toMatchObject({
+      subjectId: 'm-edo',
+      withDeadline: false,
+      deadlineTitle: '',
+    });
+  });
+});
+
+describe('privacy rules', () => {
+  const fields = newItem('k1', pdf, 'computer').fields;
+
+  it('makes health documents private until someone is chosen', () => {
+    const health = withCategory(fields, 'health');
+    expect(health).toMatchObject({ sensitive: true, visibility: 'private' });
+    expect(withSubject(health, 'm-edo').visibility).toBe('personal');
+    expect(withSubject(withSubject(health, 'm-edo'), '').visibility).toBe('private');
+    expect(withCategory({ ...fields, subjectId: 'm-edo' }, 'health').visibility).toBe('personal');
+  });
+
+  it('keeps ordinary documents for the family', () => {
+    expect(withCategory(fields, 'bill')).toMatchObject({ sensitive: false, visibility: 'family' });
+    expect(withSubject(fields, 'm-edo')).toMatchObject({
+      subjectId: 'm-edo',
+      visibility: 'family',
+    });
+  });
+
+  it('never shares sensitive documents with the whole family', () => {
+    const sensitive = withSensitive(fields, true);
+    expect(sensitive.visibility).toBe('private');
+    expect(withSensitive({ ...fields, subjectId: 'm-edo' }, true).visibility).toBe('personal');
+    expect(withVisibility(sensitive, 'family').sensitive).toBe(false);
+    expect(withVisibility(sensitive, 'personal')).toMatchObject({ sensitive: true });
+    expect(withSensitive(sensitive, false)).toMatchObject({
+      sensitive: false,
+      visibility: 'private',
+    });
+  });
+});
+
+describe('importing', () => {
+  it('needs a title and a category', () => {
+    const item = newItem('k1', pdf, 'computer');
+    expect(importable(item)).toBe(false);
+    expect(importable({ ...item, fields: withCategory(item.fields, 'bill') })).toBe(true);
+    expect(
+      importable({ ...item, fields: { ...withCategory(item.fields, 'bill'), title: ' ' } }),
+    ).toBe(false);
+    expect(importable({ ...withProposal(item, proposal), status: 'saved' })).toBe(false);
+  });
+
+  it('writes the fields the upload form uses', () => {
+    const fields = withProposal(newItem('k1', pdf, 'computer'), proposal).fields;
+    expect(Object.fromEntries(toFormFields(fields))).toEqual({
+      title: 'Bolletta luce novembre',
+      category: 'bill',
+      subjectId: '',
+      visibility: 'family',
+      issuedOn: '2026-11-05',
+      expiresOn: '',
+      withDeadline: 'on',
+      deadlineTitle: 'Pagare la luce',
+      deadlineDueOn: '2026-12-20',
+      deadlineAmount: '87.35',
+    });
+    const secret = Object.fromEntries(
+      toFormFields({ ...withSensitive(fields, true), withDeadline: false }),
+    );
+    expect(secret).toMatchObject({ sensitive: 'on', visibility: 'private' });
+    expect(secret).not.toHaveProperty('withDeadline');
+    expect(Object.fromEntries(toFormFields({ ...fields, visibility: 'shared' })).visibility).toBe(
+      'private',
+    );
+  });
+
+  it('counts the batch', () => {
+    const ready = withProposal(newItem('a', pdf, 'computer'), proposal);
+    expect(
+      countBatch([
+        ready,
+        { ...ready, key: 'b', status: 'reading' },
+        { ...ready, key: 'c', status: 'saved' },
+      ]),
+    ).toEqual({ total: 3, reading: 1, importable: 1, saved: 1 });
+  });
+});
