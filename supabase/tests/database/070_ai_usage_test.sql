@@ -1,5 +1,5 @@
 begin;
-select plan(7);
+select plan(8);
 
 select tests.create_user('alice');
 select tests.create_user('carol');
@@ -26,6 +26,15 @@ select lives_ok(
   'a member records the cost of her own reading'
 );
 
+select lives_ok(
+  $$ insert into public.ai_usage (
+       family_id, member_id, purpose, provider, model, outcome,
+       cached_input_tokens, uncached_input_tokens, output_tokens, cost_usd, peak, duration_ms)
+     values ((select family_id from ctx), tests.member_id((select family_id from ctx), 'carol'),
+             'answer_question', 'deepseek', 'deepseek-flash', 'ok', 900, 100, 80, 0.0001, false, 900) $$,
+  'a member records the cost of a question'
+);
+
 select throws_ok(
   $$ insert into public.ai_usage (
        family_id, member_id, purpose, provider, model, outcome,
@@ -41,8 +50,8 @@ select is_empty($$ select * from public.ai_usage $$, 'members do not read the fa
 
 select tests.authenticate_as('alice');
 select results_eq(
-  $$ select model, output_tokens from public.ai_usage $$,
-  $$ values ('deepseek-flash'::text, 120) $$,
+  $$ select purpose, output_tokens from public.ai_usage order by output_tokens desc $$,
+  $$ values ('read_document'::text, 120), ('answer_question'::text, 80) $$,
   'owners read the family ai costs'
 );
 
