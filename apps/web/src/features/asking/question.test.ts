@@ -129,6 +129,26 @@ describe('readQuestion', () => {
 describe('familySnapshot', () => {
   const snapshot = familySnapshot(facts);
 
+  it('rolls automatic payments forward, counts the days and drops ended series', () => {
+    const base = facts.deadlines[0];
+    if (base === undefined) {
+      throw new Error('fixture');
+    }
+    const text = familySnapshot({
+      ...facts,
+      deadlines: [
+        { ...base, dueOn: '2026-11-29' },
+        { ...base, id: 'x3', title: 'Chiuso', repeatUntil: '2026-12-01' },
+        { ...base, id: 'x4', title: 'Manuale', autoPay: false, dueOn: '2026-12-05' },
+        { ...base, id: 'x5', title: 'Oggi', autoPay: false, dueOn: '2026-12-11' },
+      ],
+    });
+    expect(text).toContain('- 2027-01-29 Bolletta luce | in 49 days');
+    expect(text).not.toContain('Chiuso');
+    expect(text).toContain('- 2026-12-05 Manuale | 6 days overdue');
+    expect(text).toContain('- 2026-12-11 Oggi | due today');
+  });
+
   it('describes homes, contracts, deadlines and documents in plain lines', () => {
     expect(snapshot).toContain('Today: 2026-12-11. Asking: Luca.');
     expect(snapshot).toContain('- Casa | Via delle Mimose 4, Milano | primary home');
@@ -140,7 +160,7 @@ describe('familySnapshot', () => {
     );
     expect(snapshot).toContain('person unknown');
     expect(snapshot).toContain(
-      '- 2026-12-29 Bolletta luce | 87.35 EUR | repeats bimonthly | paid automatically | [d-luce]',
+      '- 2026-12-29 Bolletta luce | in 18 days | 87.35 EUR | repeats bimonthly | paid automatically | [d-luce]',
     );
     expect(snapshot).not.toContain('Fatto');
     expect(snapshot).toContain(
@@ -157,6 +177,7 @@ describe('asking', () => {
   it('keeps the instructions stable and puts the question last', () => {
     expect(askingInstructions('it')).toContain('Answer in Italian');
     expect(askingInstructions('en')).toContain('json');
+    expect(askingInstructions('en')).toContain('same calendar month as today');
     expect(askingRequest('records', 'domanda?')).toBe(
       'Family records:\nrecords\n\nQuestion: domanda?',
     );

@@ -79,7 +79,7 @@ export const settle = (deadline: Deadline, today: string): Deadline | null => {
 const stillRuns = (deadline: Deadline): boolean =>
   deadline.repeatUntil === null || deadline.dueOn <= deadline.repeatUntil;
 
-const scheduleOpen = (deadlines: readonly Deadline[], today: string): ScheduledDeadline[] =>
+export const scheduleOpen = (deadlines: readonly Deadline[], today: string): ScheduledDeadline[] =>
   deadlines
     .filter((deadline) => !deadline.completed)
     .map((deadline) => settle(deadline, today))
