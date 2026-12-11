@@ -22,6 +22,10 @@ const builder = (table: string) => {
       state.calls.push(`${table}.eq(${column},${value})`);
       return chain;
     },
+    or: (filter: string) => {
+      state.calls.push(`${table}.or(${filter})`);
+      return chain;
+    },
     is: () => chain,
     limit: () => chain,
     order: () => chain,
@@ -264,8 +268,11 @@ describe('readers', () => {
         documentTitle: '',
       }),
     ]);
-    await loadContracts('d1');
-    expect(state.calls).toContain('contracts.eq(document_id,d1)');
+    await loadContracts('0f6d9b52-2c4e-4d55-9c8b-1d2e3f405162');
+    expect(state.calls).toContain(
+      'contracts.or(document_id.eq.0f6d9b52-2c4e-4d55-9c8b-1d2e3f405162,termination_document_id.eq.0f6d9b52-2c4e-4d55-9c8b-1d2e3f405162)',
+    );
+    expect(await loadContracts('x),id.neq.(0')).toEqual([]);
   });
 
   it('fails loudly when homes or contracts cannot be loaded', async () => {

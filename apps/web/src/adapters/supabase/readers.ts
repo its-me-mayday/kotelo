@@ -151,11 +151,18 @@ export const loadHomes = cache(async (): Promise<Home[]> => {
   return data.map(toHome);
 });
 
+const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 export const loadContracts = cache(async (documentId?: string): Promise<Contract[]> => {
+  if (documentId !== undefined && !uuid.test(documentId)) {
+    return [];
+  }
   const supabase = await supabaseServerClient();
   const query = supabase.from('contracts').select(contractColumns);
   const { data, error } = await (
-    documentId === undefined ? query : query.eq('document_id', documentId)
+    documentId === undefined
+      ? query
+      : query.or(`document_id.eq.${documentId},termination_document_id.eq.${documentId}`)
   )
     .order('created_at')
     .overrideTypes<ContractRow[], { merge: false }>();

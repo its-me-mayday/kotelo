@@ -27,6 +27,21 @@ vi.mock('./server-client', () => ({
             }),
           });
         },
+        update: (values: unknown) => ({
+          eq: (_column: string, value: string) => {
+            state.calls.push(`${table}.update ${value} ${JSON.stringify(values)}`);
+            return {
+              select: () => ({
+                single: () =>
+                  Promise.resolve(
+                    state.failures.has(`${table}.update`)
+                      ? { error: { message: 'x' }, data: null }
+                      : { error: null, data: { id: value } },
+                  ),
+              }),
+            };
+          },
+        }),
         delete: () => ({
           eq: (_column: string, value: string) => {
             state.calls.push(`${table}.delete ${value}`);
@@ -56,8 +71,15 @@ vi.mock('./server-client', () => ({
     }),
 }));
 
-const { createContract, createDeadline, createDocument, createHome, deleteDocument, recordUsage } =
-  await import('./writers');
+const {
+  createContract,
+  createDeadline,
+  createDocument,
+  createHome,
+  deleteDocument,
+  recordUsage,
+  terminateContract,
+} = await import('./writers');
 
 const membership = { memberId: 'm-luca', familyId: 'fam', role: 'owner' as const };
 
@@ -251,6 +273,21 @@ describe('createContract and createHome', () => {
       'contracts.insert {"family_id":"fam","document_id":"doc-1","home_id":"h-main"',
     );
     expect(state.calls[0]).toContain('"highlights":["Vincolo di 24 mesi"],"created_by":"m-luca"}');
+  });
+
+  it('closes a contract on the day the letter sets', async () => {
+    expect(await terminateContract('doc-9', { contractId: 'c-gas', on: '2027-01-31' })).toEqual({
+      ok: true,
+      id: 'c-gas',
+    });
+    expect(state.calls[0]).toBe(
+      'contracts.update c-gas {"terminated_on":"2027-01-31","termination_document_id":"doc-9"}',
+    );
+    state.failures.add('contracts.update');
+    expect(await terminateContract('doc-9', { contractId: 'c-gas', on: '2027-01-31' })).toEqual({
+      ok: false,
+      reason: 'database',
+    });
   });
 
   it('adds a home', async () => {

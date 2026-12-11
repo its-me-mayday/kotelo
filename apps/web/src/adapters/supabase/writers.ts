@@ -1,6 +1,6 @@
 import type { Membership, StoredFile } from '../../features/documents/detail';
 import { objectPath, type DocumentDraft } from '../../features/documents/draft';
-import type { ContractDraft } from '../../features/house/contract-draft';
+import type { ContractDraft, TerminationDraft } from '../../features/house/contract-draft';
 import type { UsageRecord } from '../../features/reading/usage';
 import type { DeadlineDraft } from '../../features/today/deadline-draft';
 import { supabaseServerClient } from './server-client';
@@ -193,6 +193,21 @@ export const createHome = async (
         is_primary: home.isPrimary,
         created_by: membership.memberId,
       })
+      .select('id')
+      .single<{ id: string }>(),
+  );
+};
+
+export const terminateContract = async (
+  documentId: string,
+  termination: TerminationDraft,
+): Promise<WriteOutcome> => {
+  const supabase = await supabaseServerClient();
+  return insertedId(
+    supabase
+      .from('contracts')
+      .update({ terminated_on: termination.on, termination_document_id: documentId })
+      .eq('id', termination.contractId)
       .select('id')
       .single<{ id: string }>(),
   );
