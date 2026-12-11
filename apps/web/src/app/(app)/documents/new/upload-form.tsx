@@ -30,7 +30,15 @@ import {
 } from '../../../../features/documents/draft';
 import { visibilities, type Visibility } from '../../../../features/documents/filter';
 import { categoryGroups, type CategoryGroup } from '../../../../features/today/labels';
-import { uploadDocument, type ActionFailure, type UploadState } from '../actions';
+import { readableKind, type Proposal } from '../../../../features/reading/proposal';
+import { formatAmountInput } from '../../../../features/today/deadline-draft';
+import {
+  readWithOiva,
+  uploadDocument,
+  type ActionFailure,
+  type OivaReading,
+  type UploadState,
+} from '../actions';
 
 interface Labels {
   readonly drop: string;
@@ -58,7 +66,30 @@ interface Labels {
   readonly visibilities: Readonly<Record<Visibility, { name: string; hint: string }>>;
   readonly problems: Readonly<Record<DraftProblem, string>>;
   readonly failures: Readonly<Record<ActionFailure, string>>;
+  readonly oiva: {
+    readonly cta: string;
+    readonly note: string;
+    readonly reading: string;
+    readonly again: string;
+    readonly done: Readonly<Record<Proposal['confidence'], string>>;
+    readonly failures: Readonly<Record<ReadingFailure, string>>;
+  };
+  readonly deadline: {
+    readonly toggle: string;
+    readonly hint: string;
+    readonly title: string;
+    readonly dueOn: string;
+    readonly amount: string;
+  };
 }
+
+type ReadingFailure = Extract<OivaReading, { ok: false }>['reason'];
+
+type Reading =
+  | { readonly status: 'idle' }
+  | { readonly status: 'reading' }
+  | { readonly status: 'done'; readonly proposal: Proposal }
+  | { readonly status: 'failed'; readonly reason: ReadingFailure };
 
 const initialState: UploadState = { errors: {}, failure: null };
 
@@ -124,6 +155,14 @@ export function UploadForm({
   const [privacyEdited, setPrivacyEdited] = useState(false);
   const [sharedWith, setSharedWith] = useState<readonly string[]>([]);
   const [localFileProblem, setLocalFileProblem] = useState<DraftProblem | undefined>();
+  const [issuedOn, setIssuedOn] = useState('');
+  const [expiresOn, setExpiresOn] = useState('');
+  const [withDeadline, setWithDeadline] = useState(false);
+  const [deadlineTitle, setDeadlineTitle] = useState('');
+  const [deadlineDueOn, setDeadlineDueOn] = useState('');
+  const [deadlineAmount, setDeadlineAmount] = useState('');
+  const [reading, setReading] = useState<Reading>({ status: 'idle' });
+  const filled = reading.status === 'done' ? 'animate-filled' : '';
 
   const sharable = members.filter((member) => member.hasAccount && member.id !== viewerId);
   const problem = (field: DraftField): string | undefined => {
@@ -147,6 +186,7 @@ export function UploadForm({
     const facts = { name: chosen.name, size: chosen.size, type: chosen.type };
     setLocalFileProblem(fileProblem(facts));
     setFile(chosen);
+    setReading({ status: 'idle' });
     setPreview(previewKind(fileTypeOf(facts)) === 'image' ? URL.createObjectURL(chosen) : null);
     if (!titleEdited) {
       setTitle(suggestTitle(chosen.name));
@@ -192,6 +232,48 @@ export function UploadForm({
       setVisibility(subjectId === '' ? 'private' : 'personal');
     }
   };
+
+  const applyProposal = (proposal: Proposal) => {
+    setTitle(proposal.title);
+    setTitleEdited(true);
+    setCategory(proposal.category);
+    setSubjectId(proposal.subjectId ?? '');
+    setVisibility(proposal.visibility);
+    setSensitive(proposal.sensitive);
+    setPrivacyEdited(true);
+    setIssuedOn(proposal.issuedOn ?? '');
+    setExpiresOn(proposal.expiresOn ?? '');
+    if (proposal.payment !== null) {
+      setWithDeadline(true);
+      setDeadlineTitle(proposal.payment.title);
+      setDeadlineDueOn(proposal.payment.dueOn);
+      setDeadlineAmount(formatAmountInput(proposal.payment.amountCents));
+    }
+  };
+
+  const askOiva = async () => {
+    if (file === null) {
+      return;
+    }
+    setReading({ status: 'reading' });
+    const form = new FormData();
+    form.set('file', file);
+    const outcome = await readWithOiva(form).catch((): OivaReading => ({
+      ok: false,
+      reason: 'failed',
+    }));
+    if (outcome.ok) {
+      applyProposal(outcome.proposal);
+      setReading({ status: 'done', proposal: outcome.proposal });
+    } else {
+      setReading({ status: 'failed', reason: outcome.reason });
+    }
+  };
+
+  const readable =
+    file === null
+      ? null
+      : readableKind(fileTypeOf({ name: file.name, size: file.size, type: file.type }), file.size);
 
   const onDrop = (event: DragEvent<HTMLLabelElement>) => {
     event.preventDefault();
@@ -282,6 +364,77 @@ export function UploadForm({
             {problem('file')}
           </p>
         )}
+        {file !== null && localFileProblem === undefined && (
+          <div
+            key={reading.status}
+            className="animate-rise rounded-[var(--radius-card)] border border-line bg-surface p-4"
+          >
+            <div className="flex items-start gap-3">
+              <Oiva
+                round
+                eyes={reading.status === 'reading' ? 'closed' : 'blinking'}
+                className={`size-11 shrink-0 ${reading.status === 'reading' ? 'oiva-busy' : 'oiva-wave'} ${reading.status === 'failed' ? 'oiva-sad' : ''}`}
+              />
+              <div className="min-w-0 flex-1 text-sm">
+                {reading.status === 'idle' &&
+                  (readable?.ok === false ? (
+                    <p className="text-muted">{labels.oiva.failures[readable.reason]}</p>
+                  ) : (
+                    <>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          void askOiva();
+                        }}
+                        className="inline-flex items-center gap-2 rounded-full bg-ink px-4 py-2 font-medium text-paper transition hover:-translate-y-px"
+                      >
+                        {labels.oiva.cta}
+                      </button>
+                      <p className="mt-2 text-xs text-muted">{labels.oiva.note}</p>
+                    </>
+                  ))}
+                {reading.status === 'reading' && (
+                  <p className="pt-2 font-medium">
+                    {labels.oiva.reading}
+                    <span className="ml-1 inline-flex gap-0.5 align-middle">
+                      {[0, 1, 2].map((dot) => (
+                        <span
+                          key={dot}
+                          className="size-1 animate-bounce bg-ink"
+                          style={{ animationDelay: `${String(dot * 120)}ms` }}
+                        />
+                      ))}
+                    </span>
+                  </p>
+                )}
+                {reading.status === 'done' && (
+                  <>
+                    <p className="font-medium">{labels.oiva.done[reading.proposal.confidence]}</p>
+                    {reading.proposal.summary !== '' && (
+                      <p className="mt-1 text-muted">{reading.proposal.summary}</p>
+                    )}
+                  </>
+                )}
+                {reading.status === 'failed' && (
+                  <>
+                    <p className="text-warn">{labels.oiva.failures[reading.reason]}</p>
+                    {(reading.reason === 'failed' || reading.reason === 'unavailable') && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          void askOiva();
+                        }}
+                        className="mt-2 text-xs font-medium text-accent underline-offset-4 hover:underline"
+                      >
+                        {labels.oiva.again}
+                      </button>
+                    )}
+                  </>
+                )}
+              </div>
+            </div>
+          </div>
+        )}
       </div>
 
       <div className="space-y-7">
@@ -295,7 +448,7 @@ export function UploadForm({
               setTitle(event.target.value);
               setTitleEdited(true);
             }}
-            className={inputClass}
+            className={`${inputClass} ${filled}`}
           />
         </Field>
 
@@ -456,7 +609,15 @@ export function UploadForm({
             error={problem('issuedOn')}
             index={8}
           >
-            <input type="date" name="issuedOn" className={inputClass} />
+            <input
+              type="date"
+              name="issuedOn"
+              value={issuedOn}
+              onChange={(event) => {
+                setIssuedOn(event.target.value);
+              }}
+              className={`${inputClass} ${issuedOn === '' ? '' : filled}`}
+            />
           </Field>
           <Field
             label={labels.expiresOn}
@@ -464,9 +625,85 @@ export function UploadForm({
             error={problem('expiresOn')}
             index={8}
           >
-            <input type="date" name="expiresOn" className={inputClass} />
+            <input
+              type="date"
+              name="expiresOn"
+              value={expiresOn}
+              onChange={(event) => {
+                setExpiresOn(event.target.value);
+              }}
+              className={`${inputClass} ${expiresOn === '' ? '' : filled}`}
+            />
           </Field>
         </div>
+
+        <section className="animate-rise space-y-3" style={{ '--i': 9 }}>
+          <label className="flex cursor-pointer items-center gap-3 rounded-2xl border border-line bg-surface p-4 transition hover:border-ink/30">
+            <input
+              type="checkbox"
+              name="withDeadline"
+              checked={withDeadline}
+              onChange={(event) => {
+                setWithDeadline(event.target.checked);
+              }}
+              className="size-4 accent-[var(--color-accent)]"
+            />
+            <span className="min-w-0 flex-1">
+              <span className="block text-sm font-medium">{labels.deadline.toggle}</span>
+              <span className="block text-xs text-muted">{labels.deadline.hint}</span>
+            </span>
+          </label>
+          {withDeadline && (
+            <div
+              className={`animate-rise grid gap-3 rounded-2xl bg-accent-soft/50 p-4 sm:grid-cols-[2fr_1fr_1fr] ${filled}`}
+            >
+              <label className="block text-xs text-muted">
+                {labels.deadline.title}
+                <input
+                  name="deadlineTitle"
+                  value={deadlineTitle}
+                  required
+                  maxLength={200}
+                  onChange={(event) => {
+                    setDeadlineTitle(event.target.value);
+                  }}
+                  className={`${inputClass} mt-1`}
+                />
+              </label>
+              <label className="block text-xs text-muted">
+                {labels.deadline.dueOn}
+                <input
+                  type="date"
+                  name="deadlineDueOn"
+                  value={deadlineDueOn}
+                  required
+                  onChange={(event) => {
+                    setDeadlineDueOn(event.target.value);
+                  }}
+                  className={`${inputClass} mt-1`}
+                />
+              </label>
+              <label className="block text-xs text-muted">
+                {labels.deadline.amount}
+                <input
+                  name="deadlineAmount"
+                  inputMode="decimal"
+                  value={deadlineAmount}
+                  placeholder="0,00"
+                  onChange={(event) => {
+                    setDeadlineAmount(event.target.value);
+                  }}
+                  className={`${inputClass} mt-1`}
+                />
+              </label>
+            </div>
+          )}
+          {state.errors.deadline !== undefined && (
+            <p role="alert" className="animate-nudge text-sm text-warn">
+              {labels.problems[state.errors.deadline]}
+            </p>
+          )}
+        </section>
 
         {state.failure !== null && (
           <p
@@ -477,7 +714,7 @@ export function UploadForm({
           </p>
         )}
 
-        <div className="animate-rise flex items-center gap-3 pt-2" style={{ '--i': 9 }}>
+        <div className="animate-rise flex items-center gap-3 pt-2" style={{ '--i': 10 }}>
           <button
             type="submit"
             disabled={pending}

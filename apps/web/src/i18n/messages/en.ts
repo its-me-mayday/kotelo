@@ -122,6 +122,26 @@ export const en = {
   'document.noPreview': 'No preview for this format: open or download it.',
   'document.noFile': 'No file attached.',
   'assistant.upload': 'Add a document',
+  'oiva.cta': 'Let Oiva read it',
+  'oiva.note':
+    'Only when you press it, the file is sent to Claude (Anthropic) to be read. You check everything before saving.',
+  'oiva.reading': 'Oiva is reading',
+  'oiva.again': 'Try again',
+  'oiva.done.high': 'Done! I filled in the form, take a look.',
+  'oiva.done.medium': 'I filled in the form, but double-check the category.',
+  'oiva.done.low': 'I gave it a try, but I am not sure: check carefully.',
+  'oiva.failure.unsupported': 'I cannot read this format: fill in the fields yourself.',
+  'oiva.failure.tooLarge': 'This image is too big for me to read (over 5 MB).',
+  'oiva.failure.unavailable':
+    'I am not connected to Claude yet: Claude credentials are missing on the server.',
+  'oiva.failure.declined': 'I cannot read this document.',
+  'oiva.failure.failed': 'I could not read it this time.',
+  'oiva.failure.forbidden': 'You are not allowed to do this.',
+  'deadline.toggle': 'Also add a deadline',
+  'deadline.hint': 'For bills and payments: it will show up in your journal.',
+  'deadline.title': 'What to do',
+  'deadline.dueOn': 'By',
+  'deadline.amount': 'Amount (€)',
 } as const;
 
 export type MessageKey = keyof typeof en;

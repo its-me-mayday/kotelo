@@ -159,6 +159,22 @@ html {
   translate: 1px 0;
 }
 
+@keyframes filled {
+  0% {
+    box-shadow: 0 0 0 0 rgb(232 163 61 / 0);
+  }
+  30% {
+    box-shadow: 0 0 0 4px rgb(232 163 61 / 0.45);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgb(232 163 61 / 0);
+  }
+}
+
+.animate-filled {
+  animation: filled 1.4s var(--ease-out-soft) both;
+}
+
 .animate-nudge {
   animation: nudge 360ms ease-in-out both;
 }

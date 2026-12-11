@@ -72,6 +72,32 @@ export default async function NewDocumentPage() {
           problems: Object.fromEntries(
             problems.map((problem) => [problem, t(`upload.error.${problem}`)]),
           ) as Record<(typeof problems)[number], string>,
+          oiva: {
+            cta: t('oiva.cta'),
+            note: t('oiva.note'),
+            reading: t('oiva.reading'),
+            again: t('oiva.again'),
+            done: {
+              high: t('oiva.done.high'),
+              medium: t('oiva.done.medium'),
+              low: t('oiva.done.low'),
+            },
+            failures: {
+              unsupported: t('oiva.failure.unsupported'),
+              tooLarge: t('oiva.failure.tooLarge'),
+              unavailable: t('oiva.failure.unavailable'),
+              declined: t('oiva.failure.declined'),
+              failed: t('oiva.failure.failed'),
+              forbidden: t('oiva.failure.forbidden'),
+            },
+          },
+          deadline: {
+            toggle: t('deadline.toggle'),
+            hint: t('deadline.hint'),
+            title: t('deadline.title'),
+            dueOn: t('deadline.dueOn'),
+            amount: t('deadline.amount'),
+          },
           failures: Object.fromEntries(
             failures.map((failure) => [failure, t(`failure.${failure}`)]),
           ) as Record<(typeof failures)[number], string>,
