@@ -4,6 +4,7 @@ import {
   fileLinks,
   loadContracts,
   loadDocument,
+  loadFacts,
   loadHomes,
   loadMembers,
   loadViewer,
@@ -17,6 +18,8 @@ import {
   FileIcon,
   LockIcon,
 } from '../../../../components/icons';
+import { currentFacts } from '../../../../features/knowledge/facts';
+import { factLabel, factValidity, factValue } from '../../../../features/knowledge/present';
 import { canEditDocument, formatBytes, previewKind } from '../../../../features/documents/detail';
 import { categoryGroup } from '../../../../features/today/labels';
 import { requestTranslator } from '../../../../i18n/server';
@@ -37,13 +40,14 @@ export default async function DocumentPage({ params }: { params: Promise<{ id: s
   if (!uuid.test(id)) {
     notFound();
   }
-  const [document, viewer, { locale, t }, contracts, homes, members] = await Promise.all([
+  const [document, viewer, { locale, t }, contracts, homes, members, allFacts] = await Promise.all([
     loadDocument(id),
     loadViewer(),
     requestTranslator(),
     loadContracts(id),
     loadHomes(),
     loadMembers(),
+    loadFacts(),
   ]);
   if (document === null) {
     notFound();
@@ -54,6 +58,7 @@ export default async function DocumentPage({ params }: { params: Promise<{ id: s
   const membership = viewer?.membership ?? null;
   const editable = membership !== null && canEditDocument(document, membership);
   const group = categoryGroup(document.category);
+  const read = currentFacts(allFacts.filter((fact) => fact.documentId === document.id));
 
   const facts = [
     { label: t('document.subject'), value: document.subjectName },
@@ -158,6 +163,30 @@ export default async function DocumentPage({ params }: { params: Promise<{ id: s
               t={t}
             />
           ))}
+
+          {read.length > 0 && (
+            <section className="animate-rise" style={{ '--i': 3 }}>
+              <h2 className="text-xs font-medium tracking-wide text-muted uppercase">
+                {t('document.read')}
+              </h2>
+              <p className="mb-2 text-xs text-muted">{t('document.read.hint')}</p>
+              <dl className="divide-y divide-line">
+                {read.map((fact) => (
+                  <div key={fact.id} className="flex justify-between gap-4 py-2.5 text-sm">
+                    <dt className="text-muted">{factLabel(t, fact.kind)}</dt>
+                    <dd className="text-right">
+                      <span className="font-medium">{factValue(t, locale, fact)}</span>
+                      <span className="block text-xs text-muted">
+                        {[t(`work.status.${fact.status}`), factValidity(locale, fact)]
+                          .filter((part) => part !== null)
+                          .join(' · ')}
+                      </span>
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+            </section>
+          )}
 
           {links !== null && (
             <div className="animate-rise flex gap-2" style={{ '--i': 4 }}>

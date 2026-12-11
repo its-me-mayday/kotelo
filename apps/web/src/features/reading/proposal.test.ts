@@ -260,6 +260,6 @@ describe('contracts', () => {
   });
 
   it('ignores a work section it cannot read', () => {
-    expect(parseProposal({ ...answer, work: { kind: 'payslip' } }, members)?.work).toBeNull();
+    expect(parseProposal({ ...answer, work: { kind: 'invoice' } }, members)?.work).toBeNull();
   });
 });
