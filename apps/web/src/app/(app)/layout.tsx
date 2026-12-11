@@ -4,6 +4,7 @@ import { loadDeadlines, loadDocuments, loadViewer } from '../../adapters/supabas
 import { AssistantBar } from '../../components/assistant-bar';
 import { LogOutIcon } from '../../components/icons';
 import { NavLinks } from '../../components/nav-links';
+import { Oiva } from '../../components/oiva';
 import { buildCommands } from '../../features/assistant/commands';
 import { upcomingCount } from '../../features/today/schedule';
 import { isoDateIn } from '../../lib/format';
@@ -34,10 +35,8 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
   return (
     <div className="mx-auto min-h-dvh max-w-5xl px-5 pb-36 sm:px-8">
       <header className="animate-fade sticky top-0 z-20 flex items-center justify-between gap-4 bg-paper/80 py-5 backdrop-blur">
-        <div className="flex items-center gap-2.5">
-          <span className="grid size-8 place-items-center rounded-xl bg-accent text-sm font-semibold text-paper">
-            K
-          </span>
+        <div className="group flex items-center gap-2.5">
+          <Oiva className="size-8" />
           <span className="hidden text-[15px] font-semibold tracking-tight sm:block">
             {t('app.name')}
           </span>
@@ -58,6 +57,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
       <AssistantBar
         commands={commands}
         labels={{
+          name: t('assistant.name'),
           summary: t('assistant.summary', { count: upcomingCount(deadlines, today, 30) }),
           placeholder: t('assistant.placeholder'),
           hint: t('assistant.hint'),

@@ -80,6 +80,89 @@ html {
   animation: fade 200ms ease-out both;
 }
 
+@keyframes hop {
+  0%,
+  100% {
+    translate: 0 0;
+  }
+  25% {
+    translate: 0 -1px;
+  }
+  50% {
+    translate: 0 0;
+  }
+  75% {
+    translate: 0 -1px;
+  }
+}
+
+@keyframes blink {
+  0%,
+  93%,
+  100% {
+    opacity: 0;
+  }
+  95%,
+  98% {
+    opacity: 1;
+  }
+}
+
+@keyframes shake {
+  0%,
+  100% {
+    translate: 0 0;
+  }
+  20%,
+  60% {
+    translate: -1px 0;
+  }
+  40%,
+  80% {
+    translate: 1px 0;
+  }
+}
+
+@keyframes nudge {
+  0%,
+  100% {
+    translate: 0 0;
+  }
+  25%,
+  75% {
+    translate: -6px 0;
+  }
+  50% {
+    translate: 6px 0;
+  }
+}
+
+.oiva-eyelid {
+  opacity: 0;
+  animation: blink 4.6s steps(1) infinite;
+}
+
+.group:hover .oiva-sprite,
+.oiva-wave .oiva-sprite {
+  animation: hop 520ms steps(2, jump-none) both;
+}
+
+.oiva-busy .oiva-sprite {
+  animation: hop 520ms steps(2, jump-none) infinite;
+}
+
+.oiva-sad .oiva-sprite {
+  animation: shake 480ms steps(5) both;
+}
+
+.oiva-peek .oiva-sprite {
+  translate: 1px 0;
+}
+
+.animate-nudge {
+  animation: nudge 360ms ease-in-out both;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

@@ -47,7 +47,10 @@ describe('signIn', () => {
   });
 
   it('signs in and goes to today', async () => {
-    await signIn({ failed: false }, form({ email: 'anna@kotelo.local', password: 'secret' }));
+    await signIn(
+      { failed: false, email: '' },
+      form({ email: 'anna@kotelo.local', password: 'secret' }),
+    );
 
     expect(state.credentials).toEqual([{ email: 'anna@kotelo.local', password: 'secret' }]);
     expect(state.redirects).toEqual(['/today']);
@@ -56,15 +59,28 @@ describe('signIn', () => {
   it('reports a failure without revealing the reason', async () => {
     state.signInError = { message: 'Invalid login credentials' };
 
-    const result = await signIn({ failed: false }, form({ email: 'a@b.c', password: 'wrong' }));
+    const result = await signIn(
+      { failed: false, email: '' },
+      form({ email: 'a@b.c', password: 'wrong' }),
+    );
 
-    expect(result).toEqual({ failed: true });
+    expect(result).toEqual({ failed: true, email: 'a@b.c' });
     expect(state.redirects).toEqual([]);
   });
 
   it('rejects a submission with missing fields', async () => {
-    expect(await signIn({ failed: false }, form({ email: 'a@b.c' }))).toEqual({ failed: true });
+    expect(await signIn({ failed: false, email: '' }, form({ email: 'a@b.c' }))).toEqual({
+      failed: true,
+      email: 'a@b.c',
+    });
     expect(state.credentials).toEqual([]);
+  });
+});
+
+it('rejects a submission without an email', async () => {
+  expect(await signIn({ failed: false, email: '' }, form({ password: 'x' }))).toEqual({
+    failed: true,
+    email: '',
   });
 });
 

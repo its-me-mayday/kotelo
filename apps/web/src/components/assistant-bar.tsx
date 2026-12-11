@@ -3,9 +3,11 @@
 import { useRouter } from 'next/navigation';
 import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import { searchCommands, type Command, type CommandKind } from '../features/assistant/commands';
-import { ArrowIcon, CalendarIcon, FileIcon, SearchIcon, SparkIcon } from './icons';
+import { ArrowIcon, CalendarIcon, FileIcon } from './icons';
+import { Oiva } from './oiva';
 
 export interface AssistantLabels {
+  readonly name: string;
   readonly summary: string;
   readonly placeholder: string;
   readonly hint: string;
@@ -94,12 +96,12 @@ export function AssistantBar({
           onClick={() => {
             setOpen(true);
           }}
-          className="animate-rise pointer-events-auto flex w-full max-w-xl items-center gap-3 rounded-full border border-line bg-surface/85 py-2.5 pr-3 pl-2.5 text-left shadow-[0_12px_40px_-12px_rgb(0_0_0/0.25)] backdrop-blur-xl transition hover:-translate-y-0.5"
+          className="animate-rise group pointer-events-auto flex w-full max-w-xl items-center gap-3 rounded-full border border-line bg-surface/85 py-2.5 pr-3 pl-2.5 text-left shadow-[0_12px_40px_-12px_rgb(0_0_0/0.25)] backdrop-blur-xl transition hover:-translate-y-0.5"
           style={{ '--i': 6 }}
         >
-          <span className="relative grid size-9 shrink-0 place-items-center rounded-full bg-accent text-paper">
-            <SparkIcon className="size-4.5" />
-            <span className="absolute inset-0 animate-ping rounded-full bg-accent/30 [animation-duration:2.6s]" />
+          <span className="relative size-10 shrink-0">
+            <span className="absolute inset-0 animate-ping rounded-full bg-accent/25 [animation-duration:2.6s]" />
+            <Oiva round title={labels.name} className="relative size-10" />
           </span>
           <span className="min-w-0 flex-1">
             <span className="block truncate text-sm font-medium">{labels.summary}</span>
@@ -127,7 +129,7 @@ export function AssistantBar({
             className="animate-sheet relative w-full max-w-xl overflow-hidden rounded-3xl border border-line bg-surface shadow-2xl"
           >
             <div className="flex items-center gap-3 border-b border-line px-5 py-4">
-              <SearchIcon className="size-5 text-muted" />
+              <Oiva round className="oiva-wave size-7 shrink-0" />
               <input
                 ref={inputRef}
                 role="combobox"
