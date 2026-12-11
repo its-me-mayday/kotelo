@@ -25,7 +25,8 @@ values
   ((select other_family_id from ctx), 'Mia', current_date - interval '5 years');
 
 create temporary table people as
-select display_name, id from public.family_members where user_id is null;
+select display_name, id from public.family_members
+where user_id is null and family_id in (select family_id from ctx union all select other_family_id from ctx);
 grant select on people to authenticated;
 
 select tests.authenticate_as('alice');
@@ -127,7 +128,7 @@ select is_empty($$ select * from public.guardianships $$, 'an outsider sees no g
 
 reset role;
 select is(
-  (select count(*)::int from public.audit_events where action = 'guardianship.granted'),
+  (select count(*)::int from public.audit_events where action = 'guardianship.granted' and family_id = (select family_id from ctx)),
   3,
   'granted guardianships are audited'
 );

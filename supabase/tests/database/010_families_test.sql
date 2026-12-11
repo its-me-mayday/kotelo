@@ -20,13 +20,13 @@ select tests.add_member((select family_id from ctx), 'bob', 'admin');
 select tests.add_member((select family_id from ctx), 'carol', 'member');
 
 select is(
-  (select role from public.family_members where user_id = tests.user_id('alice')),
+  (select role from public.family_members where user_id = tests.user_id('alice') and family_id = (select family_id from ctx)),
   'owner'::public.member_role,
   'the creator becomes the owner'
 );
 
 select is(
-  (select count(*)::int from public.audit_events where action = 'family.created'),
+  (select count(*)::int from public.audit_events where action = 'family.created' and family_id = (select family_id from ctx)),
   1,
   'family creation is audited'
 );
@@ -130,7 +130,7 @@ select lives_ok(
 
 reset role;
 select is(
-  (select count(*)::int from public.audit_events where action = 'member.role_changed'),
+  (select count(*)::int from public.audit_events where action = 'member.role_changed' and family_id = (select family_id from ctx)),
   2,
   'role changes are audited'
 );

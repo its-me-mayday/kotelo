@@ -166,7 +166,8 @@ select results_eq(
 reset role;
 select results_eq(
   $$ select action from public.audit_events
-     where action like 'invitation.%' or action = 'member.approved'
+     where family_id = (select family_id from ctx)
+       and (action like 'invitation.%' or action = 'member.approved')
      order by id $$,
   $$ values ('invitation.created'), ('invitation.created'), ('invitation.created'),
             ('invitation.accepted'), ('invitation.created'), ('invitation.revoked'),

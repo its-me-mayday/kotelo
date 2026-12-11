@@ -26,7 +26,7 @@ select
   tests.member_id((select family_id from ctx), 'alice') as alice,
   tests.member_id((select family_id from ctx), 'bob') as bob,
   tests.member_id((select family_id from ctx), 'carol') as carol,
-  (select id from public.family_members where display_name = 'Leo') as leo;
+  (select id from public.family_members where display_name = 'Leo' and family_id = (select family_id from ctx)) as leo;
 grant select on people to authenticated;
 
 insert into public.guardianships (family_id, guardian_id, ward_id)
@@ -155,7 +155,7 @@ select lives_ok(
 
 reset role;
 select is(
-  (select count(*)::int from public.audit_events where action = 'document.visibility_changed'),
+  (select count(*)::int from public.audit_events where action = 'document.visibility_changed' and family_id = (select family_id from ctx)),
   1,
   'visibility changes are audited'
 );
