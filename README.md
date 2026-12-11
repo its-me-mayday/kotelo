@@ -34,6 +34,9 @@ pnpm verify
 | `pnpm verify`             | Everything above except the Trivy scan, as run in CI and on pre-push      |
 | `pnpm report`             | Build the quality report in `reports/`                                    |
 | `pnpm report:serve`       | Serve the report on http://localhost:4400                                 |
+| `pnpm db:start`           | Start the local Supabase stack (Studio on http://localhost:54323)         |
+| `pnpm db:reset`           | Recreate the local database from migrations and seed                      |
+| `pnpm test:db`            | Run the pgTAP tests for schema and row level security                     |
 
 ## Repository layout
 
@@ -49,4 +52,4 @@ pnpm verify
 
 ## Conventions
 
-See [docs/conventions.md](docs/conventions.md) and [docs/security.md](docs/security.md).
+See [docs/conventions.md](docs/conventions.md), [docs/security.md](docs/security.md) and [docs/database.md](docs/database.md).
