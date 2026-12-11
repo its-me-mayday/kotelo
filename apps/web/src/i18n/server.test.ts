@@ -41,7 +41,7 @@ describe('request locale', () => {
     const { locale, t } = await requestTranslator();
 
     expect(locale).toBe('it');
-    expect(t('nav.today')).toBe('Oggi');
+    expect(t('nav.today')).toBe('Diario');
   });
 
   it('reads the time zone from the environment with a default', () => {

@@ -30,7 +30,7 @@ describe('translator', () => {
   it('returns the message for a key', () => {
     const t = translator('en');
 
-    expect(t('nav.today')).toBe('Today');
+    expect(t('nav.today')).toBe('Journal');
   });
 
   it('interpolates parameters', () => {
