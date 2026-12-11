@@ -1,0 +1,28 @@
+'use server';
+
+import { redirect } from 'next/navigation';
+import { supabaseServerClient } from '../adapters/supabase/server-client';
+
+export interface SignInState {
+  readonly failed: boolean;
+}
+
+export async function signIn(_previous: SignInState, form: FormData): Promise<SignInState> {
+  const email = form.get('email');
+  const password = form.get('password');
+  if (typeof email !== 'string' || typeof password !== 'string') {
+    return { failed: true };
+  }
+  const supabase = await supabaseServerClient();
+  const { error } = await supabase.auth.signInWithPassword({ email, password });
+  if (error !== null) {
+    return { failed: true };
+  }
+  redirect('/today');
+}
+
+export async function signOut(): Promise<void> {
+  const supabase = await supabaseServerClient();
+  await supabase.auth.signOut();
+  redirect('/login');
+}
