@@ -1,4 +1,4 @@
-export type Recurrence = 'none' | 'monthly' | 'quarterly' | 'yearly';
+export type Recurrence = 'none' | 'monthly' | 'bimonthly' | 'quarterly' | 'semiannual' | 'yearly';
 
 export interface Deadline {
   readonly id: string;
