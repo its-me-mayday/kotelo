@@ -8,7 +8,7 @@ import {
   type Frequency,
   type Home,
   type PaymentMethod,
-} from './contracts';
+} from '@kotelo/home';
 
 export interface ContractFields {
   readonly kind: ContractKind | '';

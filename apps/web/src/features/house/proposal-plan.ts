@@ -6,7 +6,7 @@ import {
   type Contract,
   type ContractKind,
   type Home,
-} from './contracts';
+} from '@kotelo/home';
 import {
   contractFieldsFrom,
   deadlineFromContract,

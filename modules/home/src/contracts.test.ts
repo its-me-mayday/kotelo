@@ -14,7 +14,7 @@ import {
   upcomingInstallments,
   type Contract,
   type Home,
-} from './contracts';
+} from './contracts.js';
 
 const homes: Home[] = [
   { id: 'h-sea', name: 'Mare', address: 'Lungomare Colombo 3, Alassio', isPrimary: false },

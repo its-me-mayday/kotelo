@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { Contract } from '../house/contracts';
+import type { Contract } from '@kotelo/home';
 import type { PlanContext } from '../house/proposal-plan';
 import type { ContractProposal, Proposal } from '../reading/proposal';
 import {

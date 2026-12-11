@@ -18,7 +18,7 @@ import {
   requestToken,
   type GoogleGlobals,
 } from '../../../../adapters/google/drive-picker';
-import type { Contract, ContractKind, Home } from '../../../../features/house/contracts';
+import type { Contract, ContractKind, Home } from '@kotelo/home';
 import { formatBytes, type FamilyMember } from '../../../../features/documents/detail';
 import type { DraftProblem } from '../../../../features/documents/draft';
 import type { Visibility } from '../../../../features/documents/filter';

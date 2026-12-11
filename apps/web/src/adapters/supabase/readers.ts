@@ -7,7 +7,7 @@ import type {
 } from '../../features/documents/detail';
 import type { Guardianship, Relation } from '../../features/family/relations';
 import type { DocumentSummary } from '../../features/documents/filter';
-import type { Contract, Home } from '../../features/house/contracts';
+import type { Contract, Home } from '@kotelo/home';
 import type { Deadline } from '../../features/today/schedule';
 import {
   contractColumns,

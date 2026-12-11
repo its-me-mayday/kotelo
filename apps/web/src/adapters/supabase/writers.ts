@@ -1,7 +1,7 @@
 import type { Membership, StoredFile } from '../../features/documents/detail';
 import { objectPath, type DocumentDraft } from '../../features/documents/draft';
 import type { LinkRow, PersonInput } from '../../features/family/person-draft';
-import type { ContractDraft, TerminationDraft } from '../../features/house/contract-draft';
+import type { ContractDraft, TerminationDraft } from '@kotelo/home';
 import type { UsageRecord } from '../../features/reading/usage';
 import type { DeadlineDraft } from '../../features/today/deadline-draft';
 import { supabaseServerClient } from './server-client';

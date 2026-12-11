@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { readHomeForm } from './home-draft';
+import { readHomeForm } from './home-draft.js';
 
 const form = (fields: Record<string, string>): FormData => {
   const data = new FormData();

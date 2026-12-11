@@ -1,11 +1,5 @@
 import { type Recurrence } from '@kotelo/domain';
-import type {
-  Contract,
-  ContractKind,
-  Frequency,
-  Home,
-  PaymentMethod,
-} from '../../features/house/contracts';
+import type { Contract, ContractKind, Frequency, Home, PaymentMethod } from '@kotelo/home';
 import {
   readStoredFile,
   type DocumentDetail,

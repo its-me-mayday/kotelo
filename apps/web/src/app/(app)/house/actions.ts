@@ -4,7 +4,7 @@ import { revalidatePath } from 'next/cache';
 import { loadHomes, loadViewer } from '../../../adapters/supabase/readers';
 import { createHome } from '../../../adapters/supabase/writers';
 import { canContribute } from '../../../features/documents/detail';
-import { readHomeForm, type HomeProblem } from '../../../features/house/home-draft';
+import { readHomeForm, type HomeProblem } from '@kotelo/home';
 
 export interface HomeState {
   readonly errors: { readonly name?: HomeProblem; readonly address?: HomeProblem };

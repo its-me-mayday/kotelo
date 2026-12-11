@@ -6,7 +6,7 @@ import {
   type Relation,
 } from '../family/relations';
 import type { DocumentSummary } from '../documents/filter';
-import { isActive, type Contract, type Home } from '../house/contracts';
+import { isActive, type Contract, type Home } from '@kotelo/home';
 import { scheduleOpen, type Deadline } from '../today/schedule';
 import type { Locale } from '../../i18n/i18n';
 

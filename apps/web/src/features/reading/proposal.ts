@@ -14,7 +14,7 @@ import {
   type ContractKind,
   type Frequency,
   type PaymentMethod,
-} from '../house/contracts';
+} from '@kotelo/home';
 
 export const maxReadableImageBytes = 5 * 1024 * 1024;
 

@@ -1,4 +1,4 @@
-import { normalize, addMonths, type Recurrence } from '@kotelo/domain';
+import { normalize, addMonths, type Recurrence } from '@kotelo/module-sdk';
 
 export const homeKinds = [
   'electricity',

@@ -7,7 +7,7 @@ import {
 } from '../../../../adapters/supabase/readers';
 import { canContribute } from '../../../../features/documents/detail';
 import { contractKindLabels } from '../../../../features/house/contract-labels';
-import { isActive } from '../../../../features/house/contracts';
+import { isActive } from '@kotelo/home';
 import { driveConfig } from '../../../../features/importing/drive';
 import { appTimeZone, requestLocale, requestTranslator } from '../../../../i18n/server';
 import { isoDateIn } from '../../../../lib/format';

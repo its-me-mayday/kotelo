@@ -1,7 +1,7 @@
 'use client';
 
 import { useActionState } from 'react';
-import type { HomeProblem } from '../../../features/house/home-draft';
+import type { HomeProblem } from '@kotelo/home';
 import { addHome, type HomeState } from './actions';
 
 interface Labels {

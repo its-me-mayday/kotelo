@@ -6,7 +6,7 @@ import {
   type ContractKind,
   type Frequency,
   type PaymentMethod,
-} from './contracts';
+} from '@kotelo/home';
 
 export interface ContractLabels {
   readonly kind: string;

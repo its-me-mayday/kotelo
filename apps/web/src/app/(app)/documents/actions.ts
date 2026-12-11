@@ -30,7 +30,7 @@ import {
   type DraftErrors,
   type DraftProblem,
 } from '../../../features/documents/draft';
-import { readContractForm, readTerminationForm } from '../../../features/house/contract-draft';
+import { readContractForm, readTerminationForm } from '@kotelo/home';
 import { readDeadlineForm } from '../../../features/today/deadline-draft';
 import { appTimeZone, requestLocale } from '../../../i18n/server';
 import { isoDateIn } from '../../../lib/format';

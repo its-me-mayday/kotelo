@@ -10,7 +10,7 @@ const securityHeaders = [
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
-  transpilePackages: ['@kotelo/domain'],
+  transpilePackages: ['@kotelo/domain', '@kotelo/module-sdk', '@kotelo/home'],
   reactStrictMode: true,
   experimental: {
     serverActions: { bodySizeLimit: '26mb' },

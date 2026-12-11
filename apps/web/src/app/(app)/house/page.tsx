@@ -11,12 +11,7 @@ import { PlusIcon } from '../../../components/icons';
 import { Oiva } from '../../../components/oiva';
 import { kinshipLabels } from '../../../features/family/labels';
 import { canContribute } from '../../../features/documents/detail';
-import {
-  buildHousehold,
-  monthlyCents,
-  type Contract,
-  type HouseView,
-} from '../../../features/house/contracts';
+import { buildHousehold, monthlyCents, type Contract, type HouseView } from '@kotelo/home';
 import { appTimeZone, requestLocale, requestTranslator } from '../../../i18n/server';
 import type { Locale } from '../../../i18n/i18n';
 import { formatDate, formatMoney, isoDateIn } from '../../../lib/format';

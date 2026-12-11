@@ -11,7 +11,7 @@ import {
   paymentMethods,
   upcomingInstallments,
   type Home,
-} from '../features/house/contracts';
+} from '@kotelo/home';
 import type { ContractLabels } from '../features/house/contract-labels';
 import { ContractIcon } from './contract-icon';
 

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { ContractProposal, Proposal } from '../reading/proposal';
-import type { Contract, Home } from './contracts';
+import type { Contract, Home } from '@kotelo/home';
 import { planProposal, type PlanContext } from './proposal-plan';
 
 const home: Home = {

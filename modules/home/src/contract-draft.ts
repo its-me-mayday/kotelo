@@ -1,4 +1,4 @@
-import { parseAmount, validDate } from '@kotelo/domain';
+import { parseAmount, validDate } from '@kotelo/module-sdk';
 import {
   isContractKind,
   isFrequency,
@@ -6,7 +6,7 @@ import {
   type ContractKind,
   type Frequency,
   type PaymentMethod,
-} from './contracts';
+} from './contracts.js';
 
 export interface ContractDraft {
   readonly kind: ContractKind;

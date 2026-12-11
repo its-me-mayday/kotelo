@@ -1,5 +1,5 @@
 import type { ReactNode, SVGProps } from 'react';
-import type { ContractKind, HouseSlot } from '../features/house/contracts';
+import type { ContractKind, HouseSlot } from '@kotelo/home';
 
 const paths: Readonly<Record<ContractKind | HouseSlot, ReactNode>> = {
   electricity: <path d="M13 3 5 14h6l-1 7 8-11h-6z" />,

@@ -38,7 +38,7 @@ import {
   type ContractFields,
 } from '../../../../features/house/contract-fields';
 import type { ContractLabels } from '../../../../features/house/contract-labels';
-import type { Contract, Home } from '../../../../features/house/contracts';
+import type { Contract, Home } from '@kotelo/home';
 import { planProposal } from '../../../../features/house/proposal-plan';
 import type { Locale } from '../../../../i18n/i18n';
 import { formatDate, formatMoney } from '../../../../lib/format';

@@ -1,11 +1,6 @@
 import Link from 'next/link';
 import { ContractIcon } from '../../../../components/contract-icon';
-import {
-  lastDayOf,
-  upcomingInstallments,
-  type Contract,
-  type Home,
-} from '../../../../features/house/contracts';
+import { lastDayOf, upcomingInstallments, type Contract, type Home } from '@kotelo/home';
 import type { FamilyMember } from '../../../../features/documents/detail';
 import type { Locale } from '../../../../i18n/i18n';
 import type { requestTranslator } from '../../../../i18n/server';

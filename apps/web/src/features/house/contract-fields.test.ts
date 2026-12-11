@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { ContractProposal } from '../reading/proposal';
-import { readContractForm } from './contract-draft';
+import { readContractForm } from '@kotelo/home';
 import {
   contractFieldsFrom,
   contractFormEntries,
@@ -8,7 +8,7 @@ import {
   emptyContractFields,
   ownerFor,
 } from './contract-fields';
-import type { Home } from './contracts';
+import type { Home } from '@kotelo/home';
 
 const homes: Home[] = [
   { id: 'h-main', name: 'Casa', address: 'Via dei Mille 12, Milano', isPrimary: true },

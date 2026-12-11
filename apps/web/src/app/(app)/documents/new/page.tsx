@@ -7,7 +7,7 @@ import {
   loadViewer,
 } from '../../../../adapters/supabase/readers';
 import { kinshipLabels } from '../../../../features/family/labels';
-import { isActive } from '../../../../features/house/contracts';
+import { isActive } from '@kotelo/home';
 import { isoDateIn } from '../../../../lib/format';
 import { contractEditorLabels } from '../../../../features/house/contract-labels';
 import { canContribute } from '../../../../features/documents/detail';
