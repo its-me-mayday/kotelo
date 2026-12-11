@@ -27,7 +27,7 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
     return NextResponse.redirect(new URL('/login', request.url));
   }
   if (data.user !== null && isPublic) {
-    return NextResponse.redirect(new URL('/today', request.url));
+    return NextResponse.redirect(new URL('/', request.url));
   }
   return response;
 }

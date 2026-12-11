@@ -53,7 +53,7 @@ describe('signIn', () => {
     );
 
     expect(state.credentials).toEqual([{ email: 'anna@kotelo.local', password: 'secret' }]);
-    expect(state.redirects).toEqual(['/today']);
+    expect(state.redirects).toEqual(['/']);
   });
 
   it('reports a failure without revealing the reason', async () => {

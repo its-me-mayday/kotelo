@@ -53,7 +53,7 @@ describe('proxy', () => {
 
     const response = await proxy(request('/login'));
 
-    expect(response.headers.get('location')).toBe('http://localhost:3100/today');
+    expect(response.headers.get('location')).toBe('http://localhost:3100/');
   });
 
   it('lets signed in users through and keeps renewed session cookies', async () => {

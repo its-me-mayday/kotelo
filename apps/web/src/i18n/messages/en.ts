@@ -273,6 +273,25 @@ export const en = {
   'contract.form.terminateWhich': 'Which contract',
   'contract.form.terminateOn': 'Active until',
   'contract.form.noMatch': 'I could not find the contract: pick it yourself.',
+  'nav.ask': 'Ask Oiva',
+  'ask.greeting': 'Hi {name}, what would you like to know?',
+  'ask.lead': 'Ask me anything about the family documents, deadlines, homes and contracts.',
+  'ask.placeholder': 'For example: which electricity supplier do we have at home?',
+  'ask.send': 'Ask',
+  'ask.thinking': 'Oiva is looking through the archive…',
+  'ask.note':
+    'Questions go to DeepSeek together with what you can already see in Kotelo, never the files themselves.',
+  'ask.sources': 'From:',
+  'ask.suggestion.electricity': 'Which electricity supplier do we have at {place}?',
+  'ask.suggestion.month': 'What do I have to pay this month?',
+  'ask.suggestion.spending': 'How much does the home cost us each month?',
+  'ask.suggestion.expiring': 'Which documents are about to expire?',
+  'ask.failure.empty': 'Write me a question.',
+  'ask.failure.forbidden': 'I cannot tell who you are: sign in again.',
+  'ask.failure.unavailable':
+    'I cannot think right now: the DeepSeek key is missing, refused or out of credit.',
+  'ask.failure.declined': 'I would rather not answer this one.',
+  'ask.failure.failed': 'I got confused. Try again in a moment.',
 } as const;
 
 export type MessageKey = keyof typeof en;

@@ -19,7 +19,7 @@ export async function signIn(_previous: SignInState, form: FormData): Promise<Si
   if (error !== null) {
     return { failed: true, email };
   }
-  redirect('/today');
+  redirect('/');
 }
 
 export async function signOut(): Promise<void> {

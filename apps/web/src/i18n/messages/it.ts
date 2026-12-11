@@ -276,4 +276,23 @@ export const it: Readonly<Record<MessageKey, string>> = {
   'contract.form.terminateWhich': 'Quale contratto',
   'contract.form.terminateOn': 'Attivo fino al',
   'contract.form.noMatch': 'Non ho trovato il contratto: sceglilo tu.',
+  'nav.ask': 'Chiedi a Oiva',
+  'ask.greeting': 'Ciao {name}, cosa vuoi sapere?',
+  'ask.lead': 'Chiedimi qualsiasi cosa su documenti, scadenze, case e contratti di famiglia.',
+  'ask.placeholder': 'Per esempio: quale utenza luce ho in casa?',
+  'ask.send': 'Chiedi',
+  'ask.thinking': 'Oiva sta guardando negli archivi…',
+  'ask.note':
+    'Le domande vanno a DeepSeek insieme a ciò che puoi già vedere in Kotelo, mai il contenuto dei file.',
+  'ask.sources': 'Da:',
+  'ask.suggestion.electricity': 'Quale utenza luce ho in {place}?',
+  'ask.suggestion.month': 'Cosa devo pagare questo mese?',
+  'ask.suggestion.spending': 'Quanto spendiamo al mese per la casa?',
+  'ask.suggestion.expiring': 'Quali documenti stanno per scadere?',
+  'ask.failure.empty': 'Scrivimi una domanda.',
+  'ask.failure.forbidden': 'Non riesco a capire chi sei: rientra in Kotelo.',
+  'ask.failure.unavailable':
+    'Non riesco a pensare ora: la chiave di DeepSeek manca, è rifiutata o il credito è finito.',
+  'ask.failure.declined': 'Su questa domanda preferisco non rispondere.',
+  'ask.failure.failed': 'Mi sono confuso. Riprova tra poco.',
 };
