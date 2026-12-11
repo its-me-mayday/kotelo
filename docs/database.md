@@ -6,7 +6,7 @@ Postgres on Supabase. Every permission is enforced in the database with row leve
 
 ```sh
 pnpm db:start   # start the local stack (Docker)
-pnpm db:reset   # recreate the database from migrations and seed
+pnpm db:reset   # recreate an empty database from migrations
 pnpm test:db    # run the pgTAP suite
 pnpm db:stop
 ```

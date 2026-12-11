@@ -10,7 +10,6 @@ export default async function LoginPage({
 }) {
   const [{ next }, { t }] = await Promise.all([searchParams, requestTranslator()]);
   const target = safeNext(next);
-  const isLocal = process.env.NODE_ENV !== 'production';
   return (
     <main className="grid min-h-dvh place-items-center px-6 py-10">
       <div className="w-full max-w-sm">
@@ -47,11 +46,6 @@ export default async function LoginPage({
             {t('login.signup')}
           </Link>
         </p>
-        {isLocal && (
-          <p className="animate-rise mt-2 text-center text-xs text-muted" style={{ '--i': 4 }}>
-            {t('login.demo', { email: 'luca@kotelo.local', password: 'Kotelo-demo-2026' })}
-          </p>
-        )}
       </div>
     </main>
   );

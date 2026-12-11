@@ -11,11 +11,42 @@ import { upcomingCount } from '../../features/today/schedule';
 import { isoDateIn } from '../../lib/format';
 import { appTimeZone, requestTranslator } from '../../i18n/server';
 import { signOut } from '../actions';
+import { WelcomeForm } from './welcome-form';
 
 export default async function AppLayout({ children }: { children: ReactNode }) {
   const viewer = await loadViewer();
   if (viewer === null) {
     redirect('/login');
+  }
+  if (viewer.membership === null) {
+    const { t } = await requestTranslator();
+    return (
+      <main className="mx-auto grid min-h-dvh max-w-md place-items-center px-6 py-10">
+        <div className="animate-rise w-full space-y-5">
+          <Oiva className="mx-auto size-16" />
+          <div className="text-center">
+            <h1 className="font-display text-3xl font-normal">{t('welcome.title')}</h1>
+            <p className="mt-2 text-muted">{t('welcome.hint')}</p>
+          </div>
+          <WelcomeForm
+            suggestion={viewer.displayName.split('@')[0] ?? ''}
+            labels={{
+              familyName: t('welcome.familyName'),
+              familyHint: t('welcome.familyHint'),
+              yourName: t('welcome.yourName'),
+              submit: t('welcome.submit'),
+              problem: t('welcome.problem'),
+              failed: t('welcome.failed'),
+            }}
+          />
+          <form action={signOut} className="text-center">
+            <button type="submit" className="text-sm text-muted hover:text-ink">
+              {t('nav.signOut')}
+            </button>
+          </form>
+        </div>
+      </main>
+    );
   }
   const [{ t }, deadlines, documents] = await Promise.all([
     requestTranslator(),

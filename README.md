@@ -35,7 +35,7 @@ pnpm verify
 | `pnpm report`             | Build the quality report in `reports/`                                    |
 | `pnpm report:serve`       | Serve the report on http://localhost:4400                                 |
 | `pnpm db:start`           | Start the local Supabase stack (Studio on http://localhost:54323)         |
-| `pnpm db:reset`           | Recreate the local database from migrations and seed                      |
+| `pnpm db:reset`           | Recreate the empty local database from migrations                         |
 | `pnpm test:db`            | Run the pgTAP tests for schema and row level security                     |
 
 ## Repository layout
