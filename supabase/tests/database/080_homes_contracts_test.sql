@@ -1,0 +1,123 @@
+begin;
+select plan(11);
+
+select tests.create_user('alice');
+select tests.create_user('carol');
+select tests.create_user('vera');
+select tests.create_user('erin');
+
+select tests.authenticate_as('alice');
+select public.create_family('Rossi', 'Alice');
+
+reset role;
+create temporary table ctx as
+select id as family_id from public.families where name = 'Rossi';
+grant select on ctx to authenticated;
+select tests.add_member((select family_id from ctx), 'carol', 'member');
+select tests.add_member((select family_id from ctx), 'vera', 'viewer');
+
+insert into public.documents (family_id, owner_id, subject_id, title, category, visibility, sensitive)
+values
+  ((select family_id from ctx), tests.member_id((select family_id from ctx), 'alice'), null,
+   'Electricity contract', 'contract', 'family', false),
+  ((select family_id from ctx), tests.member_id((select family_id from ctx), 'carol'),
+   tests.member_id((select family_id from ctx), 'carol'),
+   'Carol gym', 'contract', 'private', false);
+
+create temporary table docs as
+select
+  (select id from public.documents where title = 'Electricity contract') as electricity,
+  (select id from public.documents where title = 'Carol gym') as gym;
+grant select on docs to authenticated;
+
+select tests.authenticate_as('alice');
+select lives_ok(
+  $$ insert into public.homes (family_id, name, address, is_primary, created_by)
+     values ((select family_id from ctx), 'Home', 'Via Roma 1, Milano', true,
+             tests.member_id((select family_id from ctx), 'alice')) $$,
+  'a member adds the family home'
+);
+
+select throws_ok(
+  $$ insert into public.homes (family_id, name, is_primary, created_by)
+     values ((select family_id from ctx), 'Seaside', true,
+             tests.member_id((select family_id from ctx), 'alice')) $$,
+  '23505',
+  null,
+  'a family has one primary home'
+);
+
+select lives_ok(
+  $$ insert into public.contracts (
+       family_id, document_id, home_id, kind, provider, installment_cents, frequency, created_by)
+     values ((select family_id from ctx), (select electricity from docs),
+             (select id from public.homes where name = 'Home'), 'electricity', 'Energia Verde',
+             8735, 'bimonthly', tests.member_id((select family_id from ctx), 'alice')) $$,
+  'a member files a utility in the home'
+);
+
+select throws_ok(
+  $$ insert into public.contracts (family_id, document_id, kind, provider, created_by)
+     values ((select family_id from ctx), (select electricity from docs), 'water', 'Acque',
+             tests.member_id((select family_id from ctx), 'alice')) $$,
+  '23514',
+  null,
+  'a contract belongs to a home or to a person'
+);
+
+select lives_ok(
+  $$ insert into public.deadlines (family_id, document_id, created_by, title, due_on, recurrence)
+     values ((select family_id from ctx), (select electricity from docs),
+             tests.member_id((select family_id from ctx), 'alice'), 'Electricity', current_date, 'bimonthly') $$,
+  'deadlines can repeat every two months'
+);
+
+select tests.authenticate_as('carol');
+select lives_ok(
+  $$ insert into public.contracts (
+       family_id, document_id, member_id, kind, provider, installment_cents, frequency, created_by)
+     values ((select family_id from ctx), (select gym from docs),
+             tests.member_id((select family_id from ctx), 'carol'), 'gym', 'FitClub', 3900,
+             'monthly', tests.member_id((select family_id from ctx), 'carol')) $$,
+  'a member files her own subscription'
+);
+
+select tests.authenticate_as('alice');
+select results_eq(
+  $$ select provider from public.contracts order by provider $$,
+  $$ values ('Energia Verde'::text) $$,
+  'contracts of private documents stay hidden'
+);
+
+select tests.authenticate_as('vera');
+select results_eq(
+  $$ select name from public.homes $$,
+  $$ values ('Home'::text) $$,
+  'a viewer sees the family homes'
+);
+
+select throws_ok(
+  $$ insert into public.homes (family_id, name, created_by)
+     values ((select family_id from ctx), 'Garage',
+             tests.member_id((select family_id from ctx), 'vera')) $$,
+  '42501',
+  null,
+  'a viewer cannot add homes'
+);
+
+select tests.authenticate_as('erin');
+select is_empty(
+  $$ select 1 from public.homes union all select 1 from public.contracts $$,
+  'an outsider sees no home and no contract'
+);
+
+select tests.authenticate_as('alice');
+select throws_ok(
+  $$ delete from public.homes where name = 'Home' $$,
+  '23503',
+  null,
+  'a home with contracts cannot disappear'
+);
+
+select * from finish();
+rollback;
