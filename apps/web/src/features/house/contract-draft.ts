@@ -125,3 +125,22 @@ export const readContractForm = (
     ...owner,
   };
 };
+
+export interface TerminationDraft {
+  readonly contractId: string;
+  readonly on: string;
+}
+
+export const readTerminationForm = (
+  form: FormData,
+  contractIds: readonly string[],
+): TerminationDraft | null | undefined => {
+  const contractId = form.get('terminateContract');
+  if (typeof contractId !== 'string' || contractId === '') {
+    return null;
+  }
+  const on = form.get('terminateOn');
+  return contractIds.includes(contractId) && typeof on === 'string' && validDate(on)
+    ? { contractId, on }
+    : undefined;
+};

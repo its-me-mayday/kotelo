@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { readContractForm } from './contract-draft';
+import { readContractForm, readTerminationForm } from './contract-draft';
 
 const owners = { homeIds: ['h-main'], memberIds: ['m-luca'] };
 
@@ -106,5 +106,27 @@ describe('readContractForm', () => {
     broken.forEach((change) => {
       expect(readContractForm(form({ ...complete, ...change }), owners)).toBeUndefined();
     });
+  });
+});
+
+describe('readTerminationForm', () => {
+  const read = (entries: Record<string, string>) => {
+    const data = new FormData();
+    Object.entries(entries).forEach(([name, value]) => {
+      data.set(name, value);
+    });
+    return readTerminationForm(data, ['c-gas']);
+  };
+
+  it('reads which contract closes and when', () => {
+    expect(read({})).toBeNull();
+    expect(read({ terminateContract: '' })).toBeNull();
+    expect(read({ terminateContract: 'c-gas', terminateOn: '2027-01-31' })).toEqual({
+      contractId: 'c-gas',
+      on: '2027-01-31',
+    });
+    expect(read({ terminateContract: 'c-other', terminateOn: '2027-01-31' })).toBeUndefined();
+    expect(read({ terminateContract: 'c-gas', terminateOn: 'soon' })).toBeUndefined();
+    expect(read({ terminateContract: 'c-gas' })).toBeUndefined();
   });
 });
