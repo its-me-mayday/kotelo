@@ -3,14 +3,68 @@
     "name": "typescript",
     "reason": "language compiler; also parses sources for the repository checks"
   },
-  { "name": "vitest", "reason": "test runner for every package" },
+  {
+    "name": "vitest",
+    "reason": "test runner for every package"
+  },
   {
     "name": "@vitest/coverage-v8",
     "reason": "coverage with blocking thresholds, uses the native V8 engine"
   },
-  { "name": "eslint", "reason": "linting for every package" },
-  { "name": "@eslint/js", "reason": "eslint recommended rule set" },
-  { "name": "typescript-eslint", "reason": "type-aware lint rules for TypeScript" },
-  { "name": "prettier", "reason": "formatting, zero runtime dependencies" },
-  { "name": "@types/node", "reason": "Node.js type definitions for repository tooling" }
+  {
+    "name": "eslint",
+    "reason": "linting for every package"
+  },
+  {
+    "name": "@eslint/js",
+    "reason": "eslint recommended rule set"
+  },
+  {
+    "name": "typescript-eslint",
+    "reason": "type-aware lint rules for TypeScript"
+  },
+  {
+    "name": "prettier",
+    "reason": "formatting, zero runtime dependencies"
+  },
+  {
+    "name": "@types/node",
+    "reason": "Node.js type definitions for repository tooling"
+  },
+  {
+    "name": "next",
+    "reason": "web framework for the primary client"
+  },
+  {
+    "name": "react",
+    "reason": "ui library"
+  },
+  {
+    "name": "react-dom",
+    "reason": "react renderer for the browser"
+  },
+  {
+    "name": "@supabase/supabase-js",
+    "reason": "official Supabase client"
+  },
+  {
+    "name": "@supabase/ssr",
+    "reason": "Supabase session cookies for server rendering"
+  },
+  {
+    "name": "tailwindcss",
+    "reason": "utility css, compiled at build time with no runtime"
+  },
+  {
+    "name": "@tailwindcss/turbopack",
+    "reason": "tailwind loader for the next.js bundler"
+  },
+  {
+    "name": "@types/react",
+    "reason": "react type definitions"
+  },
+  {
+    "name": "@types/react-dom",
+    "reason": "react-dom type definitions"
+  }
 ]
