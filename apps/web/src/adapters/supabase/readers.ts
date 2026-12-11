@@ -5,6 +5,7 @@ import type {
   Membership,
   MemberRole,
 } from '../../features/documents/detail';
+import type { Guardianship, Relation } from '../../features/family/relations';
 import type { DocumentSummary } from '../../features/documents/filter';
 import type { Contract, Home } from '../../features/house/contracts';
 import type { Deadline } from '../../features/today/schedule';
@@ -18,13 +19,17 @@ import {
   toDocumentDetail,
   toDocumentSummary,
   toFamilyMember,
+  toGuardianship,
   toHome,
+  toRelation,
   type ContractRow,
   type DeadlineRow,
   type DocumentDetailRow,
   type DocumentRow,
+  type GuardianshipRow,
   type HomeRow,
   type MemberRow,
+  type RelationRow,
 } from './mappers';
 import { supabaseServerClient } from './server-client';
 
@@ -108,7 +113,7 @@ export const loadMembers = cache(async (): Promise<FamilyMember[]> => {
   const supabase = await supabaseServerClient();
   const { data, error } = await supabase
     .from('family_members')
-    .select('id, display_name, user_id')
+    .select('id, display_name, user_id, birth_date')
     .eq('status', 'active')
     .order('created_at')
     .overrideTypes<MemberRow[], { merge: false }>();
@@ -116,6 +121,30 @@ export const loadMembers = cache(async (): Promise<FamilyMember[]> => {
     throw new Error(`members could not be loaded: ${error.message}`);
   }
   return data.map(toFamilyMember);
+});
+
+export const loadRelations = cache(async (): Promise<Relation[]> => {
+  const supabase = await supabaseServerClient();
+  const { data, error } = await supabase
+    .from('family_relations')
+    .select('from_id, to_id, kind')
+    .overrideTypes<RelationRow[], { merge: false }>();
+  if (error !== null) {
+    throw new Error(`relations could not be loaded: ${error.message}`);
+  }
+  return data.map(toRelation);
+});
+
+export const loadGuardianships = cache(async (): Promise<Guardianship[]> => {
+  const supabase = await supabaseServerClient();
+  const { data, error } = await supabase
+    .from('guardianships')
+    .select('guardian_id, ward_id')
+    .overrideTypes<GuardianshipRow[], { merge: false }>();
+  if (error !== null) {
+    throw new Error(`guardianships could not be loaded: ${error.message}`);
+  }
+  return data.map(toGuardianship);
 });
 
 export interface FileLinks {

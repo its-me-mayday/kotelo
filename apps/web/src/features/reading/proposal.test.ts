@@ -9,8 +9,8 @@ import {
 } from './proposal';
 
 const members: FamilyMember[] = [
-  { id: 'm-luca', displayName: 'Luca', hasAccount: true },
-  { id: 'm-ludovica', displayName: 'Ludovica', hasAccount: false },
+  { id: 'm-luca', displayName: 'Luca', hasAccount: true, birthDate: null },
+  { id: 'm-ludovica', displayName: 'Ludovica', hasAccount: false, birthDate: null },
 ];
 
 const answer = {

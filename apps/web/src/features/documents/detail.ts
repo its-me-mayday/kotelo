@@ -12,6 +12,7 @@ export interface FamilyMember {
   readonly id: string;
   readonly displayName: string;
   readonly hasAccount: boolean;
+  readonly birthDate: string | null;
 }
 
 export interface StoredFile {

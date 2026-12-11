@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { toDeadline, toDocumentDetail, toDocumentSummary, toFamilyMember } from './mappers';
+import {
+  toDeadline,
+  toDocumentDetail,
+  toDocumentSummary,
+  toFamilyMember,
+  toGuardianship,
+  toRelation,
+} from './mappers';
 
 describe('toDeadline', () => {
   it('maps a deadline row with its document', () => {
@@ -154,13 +161,32 @@ describe('toDocumentDetail', () => {
   });
 });
 
+describe('relations', () => {
+  it('maps relation and guardianship rows', () => {
+    expect(toRelation({ from_id: 'a', to_id: 'b', kind: 'partner' })).toEqual({
+      fromId: 'a',
+      toId: 'b',
+      kind: 'partner',
+    });
+    expect(toGuardianship({ guardian_id: 'a', ward_id: 'b' })).toEqual({
+      guardianId: 'a',
+      wardId: 'b',
+    });
+  });
+});
+
 describe('toFamilyMember', () => {
   it('tells members with an account from children without one', () => {
     expect(toFamilyMember({ id: 'm1', display_name: 'Luca', user_id: 'u1' })).toEqual({
       id: 'm1',
       displayName: 'Luca',
       hasAccount: true,
+      birthDate: null,
     });
+    expect(
+      toFamilyMember({ id: 'm3', display_name: 'Edoardo', user_id: null, birth_date: '2019-08-30' })
+        .birthDate,
+    ).toBe('2019-08-30');
     expect(toFamilyMember({ id: 'm3', display_name: 'Edoardo', user_id: null }).hasAccount).toBe(
       false,
     );

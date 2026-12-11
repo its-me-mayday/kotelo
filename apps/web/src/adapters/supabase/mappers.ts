@@ -10,6 +10,7 @@ import {
   type DocumentDetail,
   type FamilyMember,
 } from '../../features/documents/detail';
+import type { Guardianship, Relation, RelationKind } from '../../features/family/relations';
 import type { DocumentSummary, Visibility } from '../../features/documents/filter';
 import type { Deadline, Recurrence } from '../../features/today/schedule';
 
@@ -96,12 +97,36 @@ export interface MemberRow {
   readonly id: string;
   readonly display_name: string;
   readonly user_id: string | null;
+  readonly birth_date?: string | null;
 }
+
+export interface RelationRow {
+  readonly from_id: string;
+  readonly to_id: string;
+  readonly kind: RelationKind;
+}
+
+export interface GuardianshipRow {
+  readonly guardian_id: string;
+  readonly ward_id: string;
+}
+
+export const toRelation = (row: RelationRow): Relation => ({
+  fromId: row.from_id,
+  toId: row.to_id,
+  kind: row.kind,
+});
+
+export const toGuardianship = (row: GuardianshipRow): Guardianship => ({
+  guardianId: row.guardian_id,
+  wardId: row.ward_id,
+});
 
 export const toFamilyMember = (row: MemberRow): FamilyMember => ({
   id: row.id,
   displayName: row.display_name,
   hasAccount: row.user_id !== null,
+  birthDate: row.birth_date ?? null,
 });
 
 export interface HomeRow {

@@ -61,7 +61,9 @@ const {
   loadDocument,
   loadDocuments,
   loadHomes,
+  loadGuardianships,
   loadMembers,
+  loadRelations,
   loadViewer,
 } = await import('./readers');
 
@@ -199,11 +201,43 @@ describe('readers', () => {
 
   it('loads the family members', async () => {
     state.results.set('family_members', {
-      data: [{ id: 'm3', display_name: 'Edoardo', user_id: null }],
+      data: [{ id: 'm3', display_name: 'Edoardo', user_id: null, birth_date: '2019-08-30' }],
       error: null,
     });
 
-    expect(await loadMembers()).toEqual([{ id: 'm3', displayName: 'Edoardo', hasAccount: false }]);
+    expect(await loadMembers()).toEqual([
+      { id: 'm3', displayName: 'Edoardo', hasAccount: false, birthDate: '2019-08-30' },
+    ]);
+  });
+
+  it('loads who is whose parent or partner', async () => {
+    state.results.set('family_relations', {
+      data: [{ from_id: 'm1', to_id: 'm3', kind: 'parent' }],
+      error: null,
+    });
+
+    expect(await loadRelations()).toEqual([{ fromId: 'm1', toId: 'm3', kind: 'parent' }]);
+  });
+
+  it('fails loudly when relations cannot be loaded', async () => {
+    state.results.set('family_relations', { data: null, error: { message: 'nope' } });
+
+    await expect(loadRelations()).rejects.toThrow('relations could not be loaded: nope');
+  });
+
+  it('loads who guards whom', async () => {
+    state.results.set('guardianships', {
+      data: [{ guardian_id: 'm1', ward_id: 'm3' }],
+      error: null,
+    });
+
+    expect(await loadGuardianships()).toEqual([{ guardianId: 'm1', wardId: 'm3' }]);
+  });
+
+  it('fails loudly when guardianships cannot be loaded', async () => {
+    state.results.set('guardianships', { data: null, error: { message: 'nope' } });
+
+    await expect(loadGuardianships()).rejects.toThrow('guardianships could not be loaded: nope');
   });
 
   it('fails loudly when members cannot be loaded', async () => {

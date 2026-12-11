@@ -10,7 +10,7 @@ const input: ReadingInput = {
   bytes: new TextEncoder().encode('%PDF-1.4'),
   type: 'application/pdf',
   name: 'carta.pdf',
-  members: [{ id: 'm-luca', displayName: 'Luca', hasAccount: true }],
+  members: [{ id: 'm-luca', displayName: 'Luca', hasAccount: true, birthDate: null }],
   locale: 'it',
   today: '2026-12-11',
 };

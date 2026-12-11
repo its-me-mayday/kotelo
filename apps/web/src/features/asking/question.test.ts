@@ -38,8 +38,8 @@ const facts: FamilyFacts = {
   today: '2026-12-11',
   viewer: 'Luca',
   members: [
-    { id: 'm1', displayName: 'Luca', hasAccount: true },
-    { id: 'm2', displayName: 'Nicole', hasAccount: true },
+    { id: 'm1', displayName: 'Luca', hasAccount: true, birthDate: null },
+    { id: 'm2', displayName: 'Nicole', hasAccount: true, birthDate: null },
   ],
   homes: [
     { id: 'h1', name: 'Casa', address: 'Via delle Mimose 4, Milano', isPrimary: true },
